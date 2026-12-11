@@ -557,4 +557,30 @@ const styles = {
   modal: { background: "#fff", borderRadius: 18, padding: "18px 20px 20px", width: "min(400px, 100%)", boxShadow: "0 18px 50px rgba(122,34,72,0.25)", display: "flex", flexDirection: "column", gap: 12, animation: "popIn 0.18s ease", fontFamily: "'Space Grotesk', sans-serif", color: "#5C2C42" },
   modalHead: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 },
   modalCode: { fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 13, color: "#B15C8E" },
-  modalTitle: { fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 19, color: "#7A2248", margin: "2px 0 0", lineHeight:
+   modalTitle: { fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 19, color: "#7A2248", margin: "2px 0 0", lineHeight: 1.25 },
+  closeBtn: { border: "none", background: "#FDEFF5", color: "#B34070", width: 30, height: 30, borderRadius: 999, fontSize: 18, cursor: "pointer", lineHeight: 1, flexShrink: 0 },
+  attemptList: { display: "flex", flexDirection: "column", gap: 6 },
+  attemptRow: { display: "flex", alignItems: "center", gap: 10, background: "#FFF6F9", borderRadius: 10, padding: "8px 10px" },
+  attemptLabel: { fontSize: 13, flex: 1 },
+  gradeChip: { fontWeight: 700, fontSize: 14, padding: "3px 10px", borderRadius: 999, minWidth: 36, textAlign: "center" },
+  gradeChipOk: { background: "#F6C7D9", color: "#7A2248" },
+  gradeChipFail: { background: "#FADCD7", color: "#B8443A" },
+  trashBtn: { border: "none", background: "transparent", cursor: "pointer", fontSize: 14, opacity: 0.6, padding: 2 },
+  infoMsg: { fontSize: 12.5, color: "#A9788C", margin: 0, lineHeight: 1.45 },
+  warnMsg: { fontSize: 12.5, color: "#B8443A", background: "#FFF1EE", borderRadius: 10, padding: "8px 10px", margin: 0, lineHeight: 1.45 },
+  okMsg: { fontSize: 13, color: "#C23B6B", fontWeight: 600, margin: 0 },
+  gradeForm: { display: "flex", flexDirection: "column", gap: 6 },
+  gradeLabel: { fontSize: 13, fontWeight: 600, color: "#7A2248" },
+  gradeInputRow: { display: "flex", gap: 8 },
+  gradeInput: { flex: 1, border: "1px solid #F0C7D8", borderRadius: 10, padding: "10px 12px", fontSize: 15, fontFamily: "inherit", color: "#5C2C42", outline: "none", minWidth: 0 },
+  saveBtn: { border: "none", background: "#D94A79", color: "#fff", borderRadius: 10, padding: "0 18px", fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" },
+  errorMsg: { fontSize: 12, color: "#B8443A" },
+  hint: { fontSize: 11.5, color: "#A9788C" },
+  clearBtn: { border: "none", background: "transparent", color: "#A9788C", fontSize: 12, textDecoration: "underline", cursor: "pointer", alignSelf: "flex-start", padding: 0, fontFamily: "inherit" },
+};
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(<App />);
+</script>
+</body>
+</html>
