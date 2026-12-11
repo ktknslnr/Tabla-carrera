@@ -13,6 +13,7 @@
   * { box-sizing: border-box; }
   body { margin: 0; }
   @keyframes budPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+  @keyframes popIn { from { transform: scale(0.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 </style>
 </head>
 <body>
@@ -33,6 +34,36 @@ const storage = {
     try { localStorage.setItem(key, value); } catch (e) { console.error(e); }
   },
 };
+
+// Registro por materia: { notas: [n1, n2, ...], sinNota: bool }
+// sinNota = aprobada antes de que existieran las notas (migración de la versión anterior)
+const cargarRegistros = () => {
+  const res = storage.get("notas");
+  if (res) {
+    try { return JSON.parse(res.value); } catch (e) { return {}; }
+  }
+  const viejo = storage.get("aprobadas");
+  if (viejo) {
+    try {
+      return Object.fromEntries(JSON.parse(viejo.value).map((c) => [c, { notas: [], sinNota: true }]));
+    } catch (e) { return {}; }
+  }
+  return {};
+};
+
+const estadoDe = (rec) => {
+  if (!rec) return null;
+  if (rec.notas.some((n) => n >= 4) || (rec.sinNota && rec.notas.length === 0)) return "approved";
+  if (rec.notas.length > 0) return "failed";
+  return null;
+};
+
+const notaAprobacion = (rec) => rec?.notas.find((n) => n >= 4);
+
+const fmt = (n) =>
+  n === null || n === undefined ? "—" : n.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+const fmtNota = (n) => n.toLocaleString("es-AR", { maximumFractionDigits: 2 });
 
 // ---------------- DATOS ----------------
 const PRIMER_TRAMO = ["245", "241", "242", "246", "255", "256"];
@@ -78,264 +109,4 @@ const OBLIGATORIAS = [
 ];
 
 const OPTATIVAS = [
-  { code: "520", name: "Ciencias de Datos para Economía y Negocios", tipo: "OPTATIVA", vh: 4, reqs: ["540", "544"], orient: { empresarial: "Exclusiva" } },
-  { code: "523", name: "Economía y Derecho Corporativo", tipo: "OPTATIVA", vh: 4, reqs: ["291"], orient: { empresarial: "Exclusiva" } },
-  { code: "524", name: "Finanzas Corporativas", tipo: "OPTATIVA", vh: 4, reqs: ["549"], orient: { empresarial: "Exclusiva" } },
-  { code: "525", name: "Tópicos de Economía Digital", tipo: "OPTATIVA", vh: 4, reqs: ["262", "291"], orient: { empresarial: "Exclusiva" } },
-  { code: "527", name: "Big Data y Machine Learning", tipo: "OPTATIVA", vh: 4, reqs: ["543"], orient: { empresarial: "Exclusiva" } },
-  { code: "1725", name: "Administración Tributaria para Economistas", tipo: "ELECTIVA", vh: 4, reqs: ["556"], orient: { empresarial: "Exclusiva" } },
-
-  { code: "563", name: "Economía de la Innovación", tipo: "OPTATIVA", vh: 4, reqs: ["291", "543"], orient: { gobierno: "Exclusiva" } },
-  { code: "1718", name: "Modelos Económicos de Simulación", tipo: "ELECTIVA", vh: 4, reqs: ["262", "286"], orient: { gobierno: "Exclusiva" } },
-  { code: "1720", name: "Cuentas Nacionales e Indicadores Económicos", tipo: "ELECTIVA", vh: 4, reqs: ["262", "544"], orient: { gobierno: "Exclusiva" } },
-  { code: "1724", name: "Economía de la Protección Social", tipo: "ELECTIVA", vh: 4, reqs: ["556"], orient: { gobierno: "Exclusiva" } },
-
-  { code: "521", name: "Economía Austríaca", tipo: "OPTATIVA", vh: 4, reqs: ["545"], orient: { investigacion: "Exclusiva" } },
-  { code: "522", name: "Economía Sraffiana", tipo: "OPTATIVA", vh: 4, reqs: ["545"], orient: { investigacion: "General" } },
-  { code: "526", name: "Tópicos de Hist. del Pens. Económico y Epistemología", tipo: "OPTATIVA", vh: 4, reqs: ["545"], orient: { investigacion: "Exclusiva" } },
-  { code: "721", name: "Poder Económico y Derechos Humanos", tipo: "OPTATIVA", vh: 4, reqs: ["547", "559"], orient: { investigacion: "Exclusiva" } },
-  { code: "734", name: "Sistemas Económicos Comparados", tipo: "ELECTIVA", vh: 4, reqs: ["262", "556"], orient: { investigacion: "Exclusiva" } },
-  { code: "767", name: "Economía Marxista", tipo: "OPTATIVA", vh: 4, reqs: ["545"], orient: { investigacion: "Exclusiva" } },
-
-  { code: "708", name: "Economía y Procesamiento de Datos No Tradicionales", tipo: "ELECTIVA", vh: 4, reqs: ["540", "544"], orient: { empresarial: "General", gobierno: "General", investigacion: "General" } },
-  { code: "745", name: "Economía de la Energía", tipo: "ELECTIVA", vh: 4, reqs: ["291"], orient: { empresarial: "General", gobierno: "General" } },
-  { code: "748", name: "Evaluación de Proyectos", tipo: "OPTATIVA", vh: 4, reqs: ["291"], orient: { empresarial: "General", gobierno: "General" } },
-  { code: "764", name: "Gestión en la Economía Social", tipo: "OPTATIVA", vh: 4, reqs: ["559"], orient: { empresarial: "General", gobierno: "General" } },
-  { code: "780", name: "Economía Agropecuaria", tipo: "ELECTIVA", vh: 4, reqs: ["291"], orient: { empresarial: "General", gobierno: "General" } },
-  { code: "1716", name: "Economía y Género", tipo: "ELECTIVA", vh: 4, reqs: ["559"], orient: { empresarial: "General", gobierno: "General" } },
-  { code: "1717", name: "Evaluación de Impacto", tipo: "ELECTIVA", vh: 4, reqs: ["543"], orient: { empresarial: "General", gobierno: "General" } },
-  { code: "1721", name: "Economía del Comportamiento", tipo: "ELECTIVA", vh: 4, reqs: ["286"], orient: { empresarial: "General", gobierno: "General", investigacion: "General" } },
-  { code: "713", name: "Tópicos de Microeconomía", tipo: "OPTATIVA", vh: 4, reqs: ["286"], orient: { gobierno: "General", investigacion: "General" } },
-  { code: "765", name: "Economía Ambiental", tipo: "ELECTIVA", vh: 4, reqs: ["291"], orient: { gobierno: "General", investigacion: "General" } },
-  { code: "779", name: "Tópicos de Macroeconomía", tipo: "OPTATIVA", vh: 4, reqs: ["283", "546", "549"], orient: { gobierno: "General", investigacion: "General" } },
-  { code: "782", name: "Economía Laboral", tipo: "ELECTIVA", vh: 4, reqs: ["262", "291", "543"], orient: { gobierno: "General", investigacion: "General" } },
-  { code: "1287", name: "Economía Regional y Urbana", tipo: "ELECTIVA", vh: 4, reqs: ["291"], orient: { gobierno: "General", investigacion: "General" } },
-];
-
-const SEMINARIO = { code: "1562", name: "Seminario de Integración", tipo: "OBLIGATORIA", vh: null, reqs: ["283", "286", "546"] };
-
-const ORIENTACIONES = [
-  { key: "empresarial", label: "Empresarial", total: 4, minExclusivas: 2, seminario: false },
-  { key: "gobierno", label: "Gobierno y Pol. Públicas", total: 4, minExclusivas: 2, seminario: false },
-  { key: "investigacion", label: "Análisis e Investigación", total: 3, minExclusivas: 1, seminario: true },
-];
-
-const byCode = Object.fromEntries([...OBLIGATORIAS, ...OPTATIVAS, SEMINARIO].map((s) => [s.code, s]));
-
-// ---------------- APP ----------------
-function App() {
-  const [approved, setApproved] = useState(() => {
-    const res = storage.get("aprobadas");
-    return res ? new Set(JSON.parse(res.value)) : new Set();
-  });
-  const [orientTab, setOrientTab] = useState("empresarial");
-
-  useEffect(() => {
-    storage.set("aprobadas", JSON.stringify([...approved]));
-  }, [approved]);
-
-  const toggle = (code) => {
-    setApproved((prev) => {
-      const next = new Set(prev);
-      if (next.has(code)) next.delete(code);
-      else next.add(code);
-      return next;
-    });
-  };
-
-  const tramoDone = PRIMER_TRAMO.every((c) => approved.has(c));
-
-  const isUnlocked = (subject) => {
-    if (approved.has(subject.code)) return true;
-    if (!subject.reqs || subject.reqs.length === 0) return true;
-    if (subject.reqs.includes("TRAMO")) return tramoDone;
-    return subject.reqs.every((c) => approved.has(c));
-  };
-
-  const missingReqs = (subject) => {
-    if (subject.reqs.includes("TRAMO")) {
-      return PRIMER_TRAMO.filter((c) => !approved.has(c)).map((c) => `${c} ${byCode[c].name}`);
-    }
-    return subject.reqs.filter((c) => !approved.has(c)).map((c) => `${c} ${byCode[c]?.name ?? c}`);
-  };
-
-  const stats = useMemo(() => {
-    const total = OBLIGATORIAS.length;
-    const done = OBLIGATORIAS.filter((s) => approved.has(s.code)).length;
-    return { total, done, pct: Math.round((done / total) * 100) };
-  }, [approved]);
-
-  const availableForTab = useMemo(() => OPTATIVAS.filter((o) => o.orient[orientTab]), [orientTab]);
-
-  const orientProgress = useMemo(() => {
-    const totalDone = availableForTab.filter((o) => approved.has(o.code)).length;
-    const exclusivasDone = availableForTab.filter((o) => o.orient[orientTab] === "Exclusiva" && approved.has(o.code)).length;
-    const seminarioDone = approved.has(SEMINARIO.code);
-    return { totalDone, exclusivasDone, seminarioDone };
-  }, [approved, availableForTab, orientTab]);
-
-  const currentOrient = ORIENTACIONES.find((o) => o.key === orientTab);
-
-  return (
-    <div style={styles.page}>
-      <header style={styles.header}>
-        <p style={styles.eyebrow}>UBA · Facultad de Ciencias Económicas</p>
-        <h1 style={styles.title}>Licenciatura en Economía</h1>
-        <div style={styles.progressTrack}>
-          <div style={{ ...styles.progressFill, width: `${stats.pct}%` }} />
-        </div>
-        <p style={styles.progressLabel}>{stats.done}/{stats.total} materias obligatorias aprobadas ({stats.pct}%)</p>
-      </header>
-
-      <main style={styles.yearsWrap}>
-        {YEARS.map((y) => (
-          <div key={y.key} style={styles.yearCol}>
-            <h2 style={styles.yearTitle}>{y.label}</h2>
-            {y.codes.map((code) => {
-              const subject = byCode[code];
-              const isApproved = approved.has(code);
-              const unlocked = isUnlocked(subject);
-              return (
-                <SubjectPill key={code} subject={subject} approved={isApproved} unlocked={unlocked}
-                  missing={missingReqs(subject)} onToggle={() => toggle(code)} />
-              );
-            })}
-          </div>
-        ))}
-      </main>
-
-      <section style={styles.orientSection}>
-        <h2 style={styles.sectionTitle}>Orientación</h2>
-        <div style={styles.tabRow}>
-          {ORIENTACIONES.map((o) => (
-            <button key={o.key} onClick={() => setOrientTab(o.key)}
-              style={{ ...styles.tabBtn, ...(orientTab === o.key ? styles.tabBtnActive : {}) }}>
-              {o.label}
-            </button>
-          ))}
-        </div>
-
-        <div style={styles.quotaBox}>
-          <QuotaRow label={`Materias elegidas (mínimo ${currentOrient.minExclusivas} exclusivas)`} done={orientProgress.totalDone} need={currentOrient.total} />
-          <QuotaRow label="De esas, Exclusivas de la orientación" done={orientProgress.exclusivasDone} need={currentOrient.minExclusivas} />
-          {currentOrient.seminario && <QuotaRow label="Seminario de Integración" done={orientProgress.seminarioDone ? 1 : 0} need={1} />}
-        </div>
-
-        <p style={styles.disclaimer}>
-          ℹ️ Empresarial y Gobierno: 4 materias, mínimo 2 exclusivas (y al menos 2 con carga práctica de 148h, fuera de esta lista).
-          Investigación: 3 materias, mínimo 1 exclusiva, + Seminario. Abajo solo se muestran las que cuentan para la orientación elegida.
-        </p>
-      </section>
-
-      <section style={styles.optSection}>
-        <h2 style={styles.sectionTitle}>Optativas y Electivas — {currentOrient.label}</h2>
-        <div style={styles.optGrid}>
-          {availableForTab.map((o) => (
-            <OptCard key={o.code} subject={o} condicion={o.orient[orientTab]}
-              approved={approved.has(o.code)} unlocked={isUnlocked(o)}
-              missing={missingReqs(o)} onToggle={() => toggle(o.code)} />
-          ))}
-          {currentOrient.seminario && (
-            <OptCard subject={SEMINARIO} condicion="Exclusiva" approved={approved.has(SEMINARIO.code)}
-              unlocked={isUnlocked(SEMINARIO)} missing={missingReqs(SEMINARIO)} onToggle={() => toggle(SEMINARIO.code)} />
-          )}
-        </div>
-      </section>
-
-      <footer style={styles.footer}>Tocá una materia habilitada para marcarla aprobada. Se guarda solo en este navegador.</footer>
-    </div>
-  );
-}
-
-function SubjectPill({ subject, approved, unlocked, missing, onToggle }) {
-  const state = approved ? "approved" : unlocked ? "unlocked" : "locked";
-  return (
-    <button onClick={onToggle} disabled={!unlocked && !approved}
-      title={state === "locked" ? `Falta: ${missing.join(", ")}` : subject.name}
-      style={{ ...styles.pill, ...(state === "approved" ? styles.pillApproved : {}), ...(state === "locked" ? styles.pillLocked : {}) }}>
-      <span style={{ ...styles.pillText, ...(state === "approved" ? styles.strike : {}) }}>{subject.name}</span>
-      {state === "approved" && <span>✓</span>}
-      {state === "locked" && <span>🔒</span>}
-    </button>
-  );
-}
-
-function OptCard({ subject, condicion, approved, unlocked, missing, onToggle }) {
-  const state = approved ? "approved" : unlocked ? "unlocked" : "locked";
-  return (
-    <button onClick={onToggle} disabled={!unlocked && !approved}
-      title={state === "locked" ? `Falta: ${missing.join(", ")}` : subject.name}
-      style={{ ...styles.optCard, ...(state === "approved" ? styles.optCardApproved : {}), ...(state === "locked" ? styles.optCardLocked : {}) }}>
-      <div style={styles.optTop}>
-        <span style={styles.optCode}>{subject.code}</span>
-        <span style={{ ...styles.badge, background: condicion === "Exclusiva" ? "#C23B6B" : "#F0AEC8" }}>{condicion}</span>
-        {state === "approved" && <span style={{ marginLeft: "auto" }}>✓</span>}
-        {state === "locked" && <span style={{ marginLeft: "auto" }}>🔒</span>}
-      </div>
-      <span style={{ ...styles.optName, ...(state === "approved" ? styles.strike : {}) }}>{subject.name}</span>
-      <span style={styles.optMeta}>{subject.tipo} {subject.vh ? `· ${subject.vh} VH` : ""}</span>
-    </button>
-  );
-}
-
-function QuotaRow({ label, done, need }) {
-  const complete = done >= need;
-  const pct = Math.min(100, Math.round((done / need) * 100));
-  return (
-    <div style={styles.quotaRow}>
-      <div style={styles.quotaHead}>
-        <span style={styles.quotaLabel}>{label}</span>
-        <span style={{ ...styles.quotaCount, color: complete ? "#C23B6B" : "#B15C8E" }}>{done}/{need}</span>
-      </div>
-      <div style={styles.quotaTrack}><div style={{ ...styles.quotaFill, width: `${pct}%` }} /></div>
-    </div>
-  );
-}
-
-const styles = {
-  page: { minHeight: "100vh", background: "linear-gradient(180deg, #FFF6F9 0%, #FDEFF5 40%, #FCE9F1 100%)", fontFamily: "'Space Grotesk', sans-serif", color: "#5C2C42", paddingBottom: "40px" },
-  header: { padding: "28px 24px 8px", maxWidth: 1200, margin: "0 auto" },
-  eyebrow: { fontSize: 12, letterSpacing: "0.08em", textTransform: "uppercase", color: "#B15C8E", fontWeight: 600, margin: 0 },
-  title: { fontFamily: "'Fraunces', serif", fontSize: "clamp(26px, 4.5vw, 36px)", fontWeight: 600, margin: "4px 0 0", color: "#7A2248" },
-  progressTrack: { marginTop: 18, height: 9, borderRadius: 999, background: "#F6DCE7", overflow: "hidden", maxWidth: 420 },
-  progressFill: { height: "100%", borderRadius: 999, background: "linear-gradient(90deg, #F291B6, #C23B6B)", transition: "width 0.5s ease" },
-  progressLabel: { fontSize: 12.5, color: "#B15C8E", marginTop: 6 },
-  yearsWrap: { maxWidth: 1200, margin: "20px auto 0", padding: "0 24px", display: "flex", gap: 16, overflowX: "auto", WebkitOverflowScrolling: "touch" },
-  yearCol: { background: "#FDEFF5", borderRadius: 16, padding: "14px 12px", minWidth: 190, flex: "1 1 190px", display: "flex", flexDirection: "column", gap: 8 },
-  yearTitle: { fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 17, color: "#B34070", textAlign: "center", margin: "2px 0 6px" },
-  pill: { border: "1px solid #F3D3E1", background: "#fff", borderRadius: 12, padding: "10px 12px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, cursor: "pointer", fontFamily: "inherit", textAlign: "left" },
-  pillApproved: { background: "#F6C7D9", borderColor: "#F0AEC8", color: "#7A2248" },
-  pillLocked: { background: "#FBF4F6", borderColor: "#F1E2E8", opacity: 0.6, cursor: "not-allowed" },
-  pillText: { fontSize: 12.5, lineHeight: 1.3 },
-  strike: { textDecoration: "line-through" },
-  sectionTitle: { fontFamily: "'Fraunces', serif", fontSize: 22, fontWeight: 600, color: "#7A2248", margin: "0 0 12px" },
-  orientSection: { maxWidth: 1200, margin: "36px auto 0", padding: "0 24px" },
-  tabRow: { display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 },
-  tabBtn: { border: "1px solid #F0C7D8", background: "#fff", color: "#B15C8E", borderRadius: 999, padding: "8px 16px", fontSize: 13, fontWeight: 500, cursor: "pointer", fontFamily: "inherit" },
-  tabBtnActive: { background: "#D94A79", borderColor: "#D94A79", color: "#fff" },
-  quotaBox: { background: "#fff", border: "1px solid #F3D3E1", borderRadius: 16, padding: "16px 18px", display: "flex", flexDirection: "column", gap: 14 },
-  quotaRow: { display: "flex", flexDirection: "column", gap: 6 },
-  quotaHead: { display: "flex", justifyContent: "space-between", fontSize: 13 },
-  quotaLabel: { color: "#5C2C42", fontWeight: 500 },
-  quotaCount: { fontWeight: 700 },
-  quotaTrack: { height: 7, borderRadius: 999, background: "#F6DCE7", overflow: "hidden" },
-  quotaFill: { height: "100%", background: "linear-gradient(90deg, #F291B6, #C23B6B)", borderRadius: 999, transition: "width 0.4s ease" },
-  disclaimer: { fontSize: 11.5, color: "#A9788C", marginTop: 12, lineHeight: 1.5 },
-  optSection: { maxWidth: 1200, margin: "36px auto 0", padding: "0 24px" },
-  optGrid: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))", gap: 12 },
-  optCard: { border: "1px solid #F3D3E1", background: "#fff", borderRadius: 14, padding: "12px 14px", display: "flex", flexDirection: "column", gap: 6, cursor: "pointer", fontFamily: "inherit", textAlign: "left" },
-  optCardApproved: { background: "linear-gradient(160deg,#DE5484,#C23B6B)", borderColor: "#C23B6B", color: "#fff" },
-  optCardLocked: { background: "#FBF4F6", borderColor: "#F1E2E8", opacity: 0.65, cursor: "not-allowed" },
-  optTop: { display: "flex", alignItems: "center", gap: 8 },
-  optCode: { fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 13.5 },
-  badge: { fontSize: 9.5, fontWeight: 700, color: "#fff", padding: "2px 8px", borderRadius: 999, textTransform: "uppercase", letterSpacing: "0.03em" },
-  optName: { fontSize: 12.5, lineHeight: 1.35 },
-  optMeta: { fontSize: 10.5, opacity: 0.75 },
-  footer: { textAlign: "center", fontSize: 11.5, color: "#B492A2", marginTop: 32, padding: "0 24px" },
-};
-
-const root = ReactDOM.createRoot(document.getElementById("root"));
-root.render(<App />);
-</script>
-</body>
-</html>
+  { code: "520",
