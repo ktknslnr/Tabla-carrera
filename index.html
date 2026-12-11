@@ -6,13 +6,12 @@
 <title>Mi recorrido — Licenciatura en Economía UBA</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,500&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
-<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.26.4/babel.min.js"></script>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; }
-  @keyframes budPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
   @keyframes popIn { from { transform: scale(0.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 </style>
 </head>
@@ -35,17 +34,34 @@ const storage = {
   },
 };
 
-// Registro por materia: { notas: [n1, n2, ...], sinNota: bool }
-// sinNota = aprobada antes de que existieran las notas (migración de la versión anterior)
+const MAX_LLAMADOS = 10;
+
+// Registro por materia:
+// notas: notas de cursada (promoción / desaprobada)
+// finales: notas de final (solo si está regularizada)
+// regular: pasó los parciales y debe ir a final
+// llamados: llamados que pasaron desde que regularizó
+// sinNota: aprobada antes de que existieran las notas (versión vieja)
+const normalizar = (rec = {}) => ({
+  notas: rec.notas ?? [],
+  finales: rec.finales ?? [],
+  regular: !!rec.regular,
+  llamados: rec.llamados ?? 0,
+  sinNota: !!rec.sinNota,
+});
+
 const cargarRegistros = () => {
   const res = storage.get("notas");
   if (res) {
-    try { return JSON.parse(res.value); } catch (e) { return {}; }
+    try {
+      const data = JSON.parse(res.value);
+      return Object.fromEntries(Object.entries(data).map(([c, r]) => [c, normalizar(r)]));
+    } catch (e) { return {}; }
   }
   const viejo = storage.get("aprobadas");
   if (viejo) {
     try {
-      return Object.fromEntries(JSON.parse(viejo.value).map((c) => [c, { notas: [], sinNota: true }]));
+      return Object.fromEntries(JSON.parse(viejo.value).map((c) => [c, normalizar({ sinNota: true })]));
     } catch (e) { return {}; }
   }
   return {};
@@ -53,12 +69,21 @@ const cargarRegistros = () => {
 
 const estadoDe = (rec) => {
   if (!rec) return null;
-  if (rec.notas.some((n) => n >= 4) || (rec.sinNota && rec.notas.length === 0)) return "approved";
+  const todas = [...rec.notas, ...rec.finales];
+  if (todas.some((n) => n >= 4)) return "approved";
+  if (rec.sinNota && todas.length === 0) return "approved";
+  if (rec.regular) return "regular";
   if (rec.notas.length > 0) return "failed";
   return null;
 };
 
-const notaAprobacion = (rec) => rec?.notas.find((n) => n >= 4);
+const notaAprobacion = (rec) => {
+  if (!rec) return undefined;
+  const f = rec.finales.find((n) => n >= 4);
+  return f !== undefined ? f : rec.notas.find((n) => n >= 4);
+};
+
+const vacio = (rec) => rec.notas.length === 0 && rec.finales.length === 0 && !rec.regular && !rec.sinNota;
 
 const fmt = (n) =>
   n === null || n === undefined ? "—" : n.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -163,30 +188,44 @@ function App() {
     storage.set("notas", JSON.stringify(records));
   }, [records]);
 
-  // Set de aprobadas derivado de las notas (para correlatividades y progreso)
+  // Aprobadas: cuentan para el progreso y la orientación
   const approved = useMemo(
     () => new Set(Object.keys(records).filter((c) => estadoDe(records[c]) === "approved")),
     [records]
   );
 
-  const addNota = (code, nota) => {
-    setRecords((prev) => {
-      const rec = prev[code] ?? { notas: [] };
-      return { ...prev, [code]: { notas: [...rec.notas, nota], sinNota: false } };
-    });
-  };
+  // Habilitantes: aprobadas + regularizadas (sirven como correlativas)
+  const habilitantes = useMemo(
+    () => new Set(Object.keys(records).filter((c) => ["approved", "regular"].includes(estadoDe(records[c])))),
+    [records]
+  );
 
-  const removeNota = (code, index) => {
+  const actualizar = (code, fn) => {
     setRecords((prev) => {
-      const rec = prev[code];
-      if (!rec) return prev;
-      const notas = rec.notas.filter((_, i) => i !== index);
+      const base = prev[code] ?? normalizar();
+      const nuevo = fn(base);
       const next = { ...prev };
-      if (notas.length === 0 && !rec.sinNota) delete next[code];
-      else next[code] = { ...rec, notas };
+      if (vacio(nuevo)) delete next[code];
+      else next[code] = nuevo;
       return next;
     });
   };
+
+  const addNota = (code, nota) =>
+    actualizar(code, (r) =>
+      r.regular
+        ? { ...r, finales: [...r.finales, nota], sinNota: false }
+        : { ...r, notas: [...r.notas, nota], sinNota: false }
+    );
+
+  const removeNota = (code, lista, index) =>
+    actualizar(code, (r) => ({ ...r, [lista]: r[lista].filter((_, i) => i !== index) }));
+
+  const setRegular = (code, valor) =>
+    actualizar(code, (r) => (valor ? { ...r, regular: true, sinNota: false } : { ...r, regular: false, llamados: 0 }));
+
+  const setLlamados = (code, n) =>
+    actualizar(code, (r) => ({ ...r, llamados: Math.max(0, Math.min(MAX_LLAMADOS, n)) }));
 
   const clearMateria = (code) => {
     setRecords((prev) => {
@@ -196,20 +235,20 @@ function App() {
     });
   };
 
-  const tramoDone = PRIMER_TRAMO.every((c) => approved.has(c));
+  const tramoDone = PRIMER_TRAMO.every((c) => habilitantes.has(c));
 
   const isUnlocked = (subject) => {
-    if (approved.has(subject.code)) return true;
+    if (habilitantes.has(subject.code)) return true;
     if (!subject.reqs || subject.reqs.length === 0) return true;
     if (subject.reqs.includes("TRAMO")) return tramoDone;
-    return subject.reqs.every((c) => approved.has(c));
+    return subject.reqs.every((c) => habilitantes.has(c));
   };
 
   const missingReqs = (subject) => {
     if (subject.reqs.includes("TRAMO")) {
-      return PRIMER_TRAMO.filter((c) => !approved.has(c)).map((c) => `${c} ${byCode[c].name}`);
+      return PRIMER_TRAMO.filter((c) => !habilitantes.has(c)).map((c) => `${c} ${byCode[c].name}`);
     }
-    return subject.reqs.filter((c) => !approved.has(c)).map((c) => `${c} ${byCode[c]?.name ?? c}`);
+    return subject.reqs.filter((c) => !habilitantes.has(c)).map((c) => `${c} ${byCode[c]?.name ?? c}`);
   };
 
   const stats = useMemo(() => {
@@ -222,17 +261,19 @@ function App() {
     const rendidas = [];
     const aprobadas = [];
     let sinNota = 0;
+    let regulares = 0;
     Object.values(records).forEach((rec) => {
-      rendidas.push(...rec.notas);
+      rendidas.push(...rec.notas, ...rec.finales);
       const nota = notaAprobacion(rec);
       if (nota !== undefined) aprobadas.push(nota);
-      if (rec.sinNota && rec.notas.length === 0) sinNota++;
+      if (rec.sinNota && rec.notas.length === 0 && rec.finales.length === 0) sinNota++;
+      if (estadoDe(rec) === "regular") regulares++;
     });
     const avg = (arr) => (arr.length ? arr.reduce((s, n) => s + n, 0) / arr.length : null);
     return {
       rendidas: avg(rendidas), nRendidas: rendidas.length,
       aprobadas: avg(aprobadas), nAprobadas: aprobadas.length,
-      sinNota,
+      sinNota, regulares,
     };
   }, [records]);
 
@@ -267,7 +308,10 @@ function App() {
         <div style={styles.progressTrack}>
           <div style={{ ...styles.progressFill, width: `${stats.pct}%` }} />
         </div>
-        <p style={styles.progressLabel}>{stats.done}/{stats.total} materias obligatorias aprobadas ({stats.pct}%)</p>
+        <p style={styles.progressLabel}>
+          {stats.done}/{stats.total} materias obligatorias aprobadas ({stats.pct}%)
+          {promedios.regulares > 0 && ` · ${promedios.regulares} ${promedios.regulares === 1 ? "regularizada" : "regularizadas"} con final pendiente`}
+        </p>
 
         <div style={styles.statsRow}>
           <StatCard label="Promedio con desaprobadas" value={fmt(promedios.rendidas)}
@@ -328,7 +372,7 @@ function App() {
         </div>
       </section>
 
-      <footer style={styles.footer}>Tocá una materia habilitada para cargar tu nota. Se guarda solo en este navegador.</footer>
+      <footer style={styles.footer}>Tocá una materia habilitada para cargar tu nota o marcarla regularizada. Se guarda solo en este navegador.</footer>
 
       {modalCode && (
         <GradeModal
@@ -336,7 +380,9 @@ function App() {
           subject={byCode[modalCode]}
           rec={records[modalCode]}
           onAdd={(n) => addNota(modalCode, n)}
-          onRemoveAt={(i) => removeNota(modalCode, i)}
+          onRemove={(lista, i) => removeNota(modalCode, lista, i)}
+          onSetRegular={(v) => setRegular(modalCode, v)}
+          onSetLlamados={(n) => setLlamados(modalCode, n)}
           onClear={() => clearMateria(modalCode)}
           onClose={() => setModalCode(null)}
         />
@@ -355,6 +401,14 @@ function StatCard({ label, value, sub }) {
   );
 }
 
+function EstadoTag({ state, nota }) {
+  if (state === "approved") return <span style={styles.pillGrade}>✓{nota !== undefined ? ` ${fmtNota(nota)}` : ""}</span>;
+  if (state === "regular") return <span style={styles.pillRegularTag}>R · final</span>;
+  if (state === "failed") return <span style={styles.pillFailedTag}>✗ recursar</span>;
+  if (state === "locked") return <span>🔒</span>;
+  return null;
+}
+
 function SubjectPill({ subject, estado, nota, unlocked, missing, onClick }) {
   const state = estado ?? (unlocked ? "unlocked" : "locked");
   return (
@@ -363,13 +417,12 @@ function SubjectPill({ subject, estado, nota, unlocked, missing, onClick }) {
       style={{
         ...styles.pill,
         ...(state === "approved" ? styles.pillApproved : {}),
+        ...(state === "regular" ? styles.pillRegular : {}),
         ...(state === "failed" ? styles.pillFailed : {}),
         ...(state === "locked" ? styles.pillLocked : {}),
       }}>
       <span style={{ ...styles.pillText, ...(state === "approved" ? styles.strike : {}) }}>{subject.name}</span>
-      {state === "approved" && <span style={styles.pillGrade}>✓{nota !== undefined ? ` ${fmtNota(nota)}` : ""}</span>}
-      {state === "failed" && <span style={styles.pillFailedTag}>✗ recursar</span>}
-      {state === "locked" && <span>🔒</span>}
+      <EstadoTag state={state} nota={nota} />
     </button>
   );
 }
@@ -382,15 +435,14 @@ function OptCard({ subject, condicion, estado, nota, unlocked, missing, onClick 
       style={{
         ...styles.optCard,
         ...(state === "approved" ? styles.optCardApproved : {}),
+        ...(state === "regular" ? styles.optCardRegular : {}),
         ...(state === "failed" ? styles.optCardFailed : {}),
         ...(state === "locked" ? styles.optCardLocked : {}),
       }}>
       <div style={styles.optTop}>
         <span style={styles.optCode}>{subject.code}</span>
         <span style={{ ...styles.badge, background: condicion === "Exclusiva" ? "#C23B6B" : "#F0AEC8" }}>{condicion}</span>
-        {state === "approved" && <span style={{ marginLeft: "auto", fontWeight: 700 }}>✓{nota !== undefined ? ` ${fmtNota(nota)}` : ""}</span>}
-        {state === "failed" && <span style={{ marginLeft: "auto", ...styles.pillFailedTag }}>✗ recursar</span>}
-        {state === "locked" && <span style={{ marginLeft: "auto" }}>🔒</span>}
+        <span style={{ marginLeft: "auto" }}><EstadoTag state={state} nota={nota} /></span>
       </div>
       <span style={{ ...styles.optName, ...(state === "approved" ? styles.strike : {}) }}>{subject.name}</span>
       <span style={styles.optMeta}>{subject.tipo} {subject.vh ? `· ${subject.vh} VH` : ""}</span>
@@ -398,7 +450,7 @@ function OptCard({ subject, condicion, estado, nota, unlocked, missing, onClick 
   );
 }
 
-function GradeModal({ subject, rec, onAdd, onRemoveAt, onClear, onClose }) {
+function GradeModal({ subject, rec, onAdd, onRemove, onSetRegular, onSetLlamados, onClear, onClose }) {
   const [valor, setValor] = useState("");
   const [error, setError] = useState("");
 
@@ -408,11 +460,15 @@ function GradeModal({ subject, rec, onAdd, onRemoveAt, onClear, onClose }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const notas = rec?.notas ?? [];
-  const aprobada = notas.some((n) => n >= 4);
-  const desaprobada = !aprobada && notas.length > 0;
-  const sinNota = rec?.sinNota && notas.length === 0;
+  const r = rec ?? normalizar();
+  const estado = estadoDe(rec);
+  const aprobada = estado === "approved";
+  const regular = estado === "regular";
+  const desaprobada = estado === "failed";
+  const sinNota = r.sinNota && r.notas.length === 0 && r.finales.length === 0;
   const notaFinal = notaAprobacion(rec);
+  const finalDesaprobado = regular && r.finales.length > 0;
+  const vencida = regular && r.llamados >= MAX_LLAMADOS;
 
   const submit = (e) => {
     e.preventDefault();
@@ -427,6 +483,15 @@ function GradeModal({ subject, rec, onAdd, onRemoveAt, onClear, onClose }) {
     if (n >= 4) onClose();
   };
 
+  const filas = (lista, etiqueta) =>
+    r[lista].map((n, i) => (
+      <div key={`${lista}-${i}`} style={styles.attemptRow}>
+        <span style={styles.attemptLabel}>{etiqueta(i)}</span>
+        <span style={{ ...styles.gradeChip, ...(n >= 4 ? styles.gradeChipOk : styles.gradeChipFail) }}>{fmtNota(n)}</span>
+        <button onClick={() => onRemove(lista, i)} style={styles.trashBtn} title="Borrar esta nota">🗑</button>
+      </div>
+    ));
+
   return (
     <div style={styles.overlay} onClick={onClose}>
       <div style={styles.modal} onClick={(e) => e.stopPropagation()}>
@@ -438,26 +503,43 @@ function GradeModal({ subject, rec, onAdd, onRemoveAt, onClear, onClose }) {
           <button onClick={onClose} style={styles.closeBtn} aria-label="Cerrar">×</button>
         </div>
 
-        {notas.length > 0 && (
+        {(r.notas.length > 0 || r.finales.length > 0) && (
           <div style={styles.attemptList}>
-            {notas.map((n, i) => (
-              <div key={i} style={styles.attemptRow}>
-                <span style={styles.attemptLabel}>{i === 0 ? "Cursada" : `Recursada ${notas.length > 2 ? i : ""}`.trim()}</span>
-                <span style={{ ...styles.gradeChip, ...(n >= 4 ? styles.gradeChipOk : styles.gradeChipFail) }}>{fmtNota(n)}</span>
-                <button onClick={() => onRemoveAt(i)} style={styles.trashBtn} title="Borrar esta nota">🗑</button>
-              </div>
-            ))}
+            {filas("notas", (i) => (i === 0 ? "Cursada" : r.notas.length > 2 ? `Recursada ${i}` : "Recursada"))}
+            {filas("finales", (i) => (r.finales.length > 1 ? `Final ${i + 1}` : "Final"))}
           </div>
         )}
 
         {sinNota && <p style={styles.infoMsg}>Marcada como aprobada, sin nota cargada. Agregala para que cuente en el promedio.</p>}
         {desaprobada && <p style={styles.warnMsg}>Desaprobada: hay que recursarla. Cuando la cierres, cargá la nueva nota acá.</p>}
-        {aprobada && <p style={styles.okMsg}>Aprobada con {fmtNota(notaFinal)} ✓</p>}
+        {aprobada && <p style={styles.okMsg}>Aprobada{notaFinal !== undefined ? ` con ${fmtNota(notaFinal)}` : ""} ✓</p>}
+
+        {regular && (
+          <div style={styles.regBox}>
+            <p style={styles.regMsg}>
+              <strong>Regularizada:</strong> ya podés cursar sus correlativas. Te falta el final.
+              {finalDesaprobado && !vencida && " Desaprobaste el final, podés volver a rendir en otro llamado."}
+            </p>
+            <div style={styles.llamadosRow}>
+              <span style={styles.llamadosLabel}>Llamados que ya pasaron</span>
+              <button onClick={() => onSetLlamados(r.llamados - 1)} style={styles.stepBtn} aria-label="Restar llamado">−</button>
+              <span style={styles.llamadosCount}>{r.llamados}/{MAX_LLAMADOS}</span>
+              <button onClick={() => onSetLlamados(r.llamados + 1)} style={styles.stepBtn} aria-label="Sumar llamado">+</button>
+            </div>
+            {vencida ? (
+              <p style={styles.warnMsgInline}>Se venció la regularidad: tenés que recursarla. Usá "Quitar regularidad" para volver a cargarla como cursada.</p>
+            ) : (
+              <span style={styles.hint}>
+                {MAX_LLAMADOS - r.llamados === 1 ? "Te queda 1 llamado." : `Te quedan ${MAX_LLAMADOS - r.llamados} llamados.`}
+              </span>
+            )}
+          </div>
+        )}
 
         {!aprobada && (
           <form onSubmit={submit} style={styles.gradeForm}>
             <label style={styles.gradeLabel}>
-              {desaprobada ? "Nota de la recursada" : "¿Cómo te cerró?"}
+              {regular ? "Nota del final" : desaprobada ? "Nota de la recursada" : "¿Cómo te cerró?"}
             </label>
             <div style={styles.gradeInputRow}>
               <input
@@ -471,15 +553,30 @@ function GradeModal({ subject, rec, onAdd, onRemoveAt, onClear, onClose }) {
               <button type="submit" style={styles.saveBtn}>Guardar</button>
             </div>
             {error && <span style={styles.errorMsg}>{error}</span>}
-            <span style={styles.hint}>Con 4 o más queda aprobada; con menos, queda para recursar.</span>
+            <span style={styles.hint}>
+              {regular
+                ? "Con 4 o más aprobás el final; con menos seguís regular y podés volver a rendir."
+                : "Con 4 o más queda aprobada; con menos, queda para recursar."}
+            </span>
           </form>
         )}
 
-        {rec && (
-          <button onClick={() => { onClear(); onClose(); }} style={styles.clearBtn}>
-            Desmarcar materia (borra sus notas)
+        {!aprobada && !regular && (
+          <button onClick={() => onSetRegular(true)} style={styles.regularBtn}>
+            Regularicé, voy a final
           </button>
         )}
+
+        <div style={styles.linkRow}>
+          {regular && (
+            <button onClick={() => onSetRegular(false)} style={styles.clearBtn}>Quitar regularidad</button>
+          )}
+          {rec && (
+            <button onClick={() => { onClear(); onClose(); }} style={styles.clearBtn}>
+              Desmarcar materia (borra sus notas)
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -520,10 +617,12 @@ const styles = {
   yearTitle: { fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 17, color: "#B34070", textAlign: "center", margin: "2px 0 6px" },
   pill: { border: "1px solid #F3D3E1", background: "#fff", borderRadius: 12, padding: "10px 12px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: "inherit" },
   pillApproved: { background: "#F6C7D9", borderColor: "#F0AEC8", color: "#7A2248" },
+  pillRegular: { background: "#FFF4E0", borderColor: "#F2C98A" },
   pillFailed: { background: "#FFF1EE", borderColor: "#EBA9A0", borderStyle: "dashed" },
   pillLocked: { background: "#FBF4F6", borderColor: "#F1E2E8", opacity: 0.6, cursor: "not-allowed" },
   pillText: { fontSize: 12.5, lineHeight: 1.3 },
   pillGrade: { fontWeight: 700, fontSize: 13, whiteSpace: "nowrap" },
+  pillRegularTag: { fontSize: 10.5, fontWeight: 700, color: "#A86A12", whiteSpace: "nowrap" },
   pillFailedTag: { fontSize: 10.5, fontWeight: 700, color: "#B8443A", whiteSpace: "nowrap" },
   strike: { textDecoration: "line-through" },
   sectionTitle: { fontFamily: "'Fraunces', serif", fontSize: 22, fontWeight: 600, color: "#7A2248", margin: "0 0 12px" },
@@ -543,6 +642,7 @@ const styles = {
   optGrid: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))", gap: 12 },
   optCard: { border: "1px solid #F3D3E1", background: "#fff", borderRadius: 14, padding: "12px 14px", display: "flex", flexDirection: "column", gap: 6, cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: "inherit" },
   optCardApproved: { background: "linear-gradient(160deg,#DE5484,#C23B6B)", borderColor: "#C23B6B", color: "#fff" },
+  optCardRegular: { background: "#FFF4E0", borderColor: "#F2C98A" },
   optCardFailed: { background: "#FFF1EE", borderColor: "#EBA9A0", borderStyle: "dashed" },
   optCardLocked: { background: "#FBF4F6", borderColor: "#F1E2E8", opacity: 0.65, cursor: "not-allowed" },
   optTop: { display: "flex", alignItems: "center", gap: 8 },
@@ -554,10 +654,10 @@ const styles = {
 
   // Modal de notas
   overlay: { position: "fixed", inset: 0, background: "rgba(92,44,66,0.35)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, zIndex: 50 },
-  modal: { background: "#fff", borderRadius: 18, padding: "18px 20px 20px", width: "min(400px, 100%)", boxShadow: "0 18px 50px rgba(122,34,72,0.25)", display: "flex", flexDirection: "column", gap: 12, animation: "popIn 0.18s ease", fontFamily: "'Space Grotesk', sans-serif", color: "#5C2C42" },
+  modal: { background: "#fff", borderRadius: 18, padding: "18px 20px 20px", width: "min(400px, 100%)", maxHeight: "92vh", overflowY: "auto", boxShadow: "0 18px 50px rgba(122,34,72,0.25)", display: "flex", flexDirection: "column", gap: 12, animation: "popIn 0.18s ease", fontFamily: "'Space Grotesk', sans-serif", color: "#5C2C42" },
   modalHead: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 },
   modalCode: { fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 13, color: "#B15C8E" },
-   modalTitle: { fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 19, color: "#7A2248", margin: "2px 0 0", lineHeight: 1.25 },
+  modalTitle: { fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 19, color: "#7A2248", margin: "2px 0 0", lineHeight: 1.25 },
   closeBtn: { border: "none", background: "#FDEFF5", color: "#B34070", width: 30, height: 30, borderRadius: 999, fontSize: 18, cursor: "pointer", lineHeight: 1, flexShrink: 0 },
   attemptList: { display: "flex", flexDirection: "column", gap: 6 },
   attemptRow: { display: "flex", alignItems: "center", gap: 10, background: "#FFF6F9", borderRadius: 10, padding: "8px 10px" },
@@ -568,15 +668,24 @@ const styles = {
   trashBtn: { border: "none", background: "transparent", cursor: "pointer", fontSize: 14, opacity: 0.6, padding: 2 },
   infoMsg: { fontSize: 12.5, color: "#A9788C", margin: 0, lineHeight: 1.45 },
   warnMsg: { fontSize: 12.5, color: "#B8443A", background: "#FFF1EE", borderRadius: 10, padding: "8px 10px", margin: 0, lineHeight: 1.45 },
+  warnMsgInline: { fontSize: 12, color: "#B8443A", margin: 0, lineHeight: 1.45 },
   okMsg: { fontSize: 13, color: "#C23B6B", fontWeight: 600, margin: 0 },
+  regBox: { background: "#FFF4E0", border: "1px solid #F2C98A", borderRadius: 12, padding: "10px 12px", display: "flex", flexDirection: "column", gap: 8 },
+  regMsg: { fontSize: 12.5, color: "#7A4A0C", margin: 0, lineHeight: 1.45 },
+  llamadosRow: { display: "flex", alignItems: "center", gap: 8 },
+  llamadosLabel: { fontSize: 12.5, color: "#7A4A0C", flex: 1 },
+  llamadosCount: { fontWeight: 700, fontSize: 14, color: "#A86A12", minWidth: 44, textAlign: "center" },
+  stepBtn: { border: "1px solid #F2C98A", background: "#fff", color: "#A86A12", width: 28, height: 28, borderRadius: 999, fontSize: 16, cursor: "pointer", lineHeight: 1, fontFamily: "inherit" },
   gradeForm: { display: "flex", flexDirection: "column", gap: 6 },
   gradeLabel: { fontSize: 13, fontWeight: 600, color: "#7A2248" },
   gradeInputRow: { display: "flex", gap: 8 },
   gradeInput: { flex: 1, border: "1px solid #F0C7D8", borderRadius: 10, padding: "10px 12px", fontSize: 15, fontFamily: "inherit", color: "#5C2C42", outline: "none", minWidth: 0 },
   saveBtn: { border: "none", background: "#D94A79", color: "#fff", borderRadius: 10, padding: "0 18px", fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" },
+  regularBtn: { border: "1px solid #F2C98A", background: "#FFF4E0", color: "#A86A12", borderRadius: 10, padding: "10px 12px", fontSize: 13.5, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" },
   errorMsg: { fontSize: 12, color: "#B8443A" },
   hint: { fontSize: 11.5, color: "#A9788C" },
-  clearBtn: { border: "none", background: "transparent", color: "#A9788C", fontSize: 12, textDecoration: "underline", cursor: "pointer", alignSelf: "flex-start", padding: 0, fontFamily: "inherit" },
+  linkRow: { display: "flex", gap: 16, flexWrap: "wrap" },
+  clearBtn: { border: "none", background: "transparent", color: "#A9788C", fontSize: 12, textDecoration: "underline", cursor: "pointer", padding: 0, fontFamily: "inherit" },
 };
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
