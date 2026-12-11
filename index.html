@@ -109,4 +109,452 @@ const OBLIGATORIAS = [
 ];
 
 const OPTATIVAS = [
-  { code: "520",
+  { code: "520", name: "Ciencias de Datos para Economía y Negocios", tipo: "OPTATIVA", vh: 4, reqs: ["540", "544"], orient: { empresarial: "Exclusiva" } },
+  { code: "523", name: "Economía y Derecho Corporativo", tipo: "OPTATIVA", vh: 4, reqs: ["291"], orient: { empresarial: "Exclusiva" } },
+  { code: "524", name: "Finanzas Corporativas", tipo: "OPTATIVA", vh: 4, reqs: ["549"], orient: { empresarial: "Exclusiva" } },
+  { code: "525", name: "Tópicos de Economía Digital", tipo: "OPTATIVA", vh: 4, reqs: ["262", "291"], orient: { empresarial: "Exclusiva" } },
+  { code: "527", name: "Big Data y Machine Learning", tipo: "OPTATIVA", vh: 4, reqs: ["543"], orient: { empresarial: "Exclusiva" } },
+  { code: "1725", name: "Administración Tributaria para Economistas", tipo: "ELECTIVA", vh: 4, reqs: ["556"], orient: { empresarial: "Exclusiva" } },
+
+  { code: "563", name: "Economía de la Innovación", tipo: "OPTATIVA", vh: 4, reqs: ["291", "543"], orient: { gobierno: "Exclusiva" } },
+  { code: "1718", name: "Modelos Económicos de Simulación", tipo: "ELECTIVA", vh: 4, reqs: ["262", "286"], orient: { gobierno: "Exclusiva" } },
+  { code: "1720", name: "Cuentas Nacionales e Indicadores Económicos", tipo: "ELECTIVA", vh: 4, reqs: ["262", "544"], orient: { gobierno: "Exclusiva" } },
+  { code: "1724", name: "Economía de la Protección Social", tipo: "ELECTIVA", vh: 4, reqs: ["556"], orient: { gobierno: "Exclusiva" } },
+
+  { code: "521", name: "Economía Austríaca", tipo: "OPTATIVA", vh: 4, reqs: ["545"], orient: { investigacion: "Exclusiva" } },
+  { code: "522", name: "Economía Sraffiana", tipo: "OPTATIVA", vh: 4, reqs: ["545"], orient: { investigacion: "General" } },
+  { code: "526", name: "Tópicos de Hist. del Pens. Económico y Epistemología", tipo: "OPTATIVA", vh: 4, reqs: ["545"], orient: { investigacion: "Exclusiva" } },
+  { code: "721", name: "Poder Económico y Derechos Humanos", tipo: "OPTATIVA", vh: 4, reqs: ["547", "559"], orient: { investigacion: "Exclusiva" } },
+  { code: "734", name: "Sistemas Económicos Comparados", tipo: "ELECTIVA", vh: 4, reqs: ["262", "556"], orient: { investigacion: "Exclusiva" } },
+  { code: "767", name: "Economía Marxista", tipo: "OPTATIVA", vh: 4, reqs: ["545"], orient: { investigacion: "Exclusiva" } },
+
+  { code: "708", name: "Economía y Procesamiento de Datos No Tradicionales", tipo: "ELECTIVA", vh: 4, reqs: ["540", "544"], orient: { empresarial: "General", gobierno: "General", investigacion: "General" } },
+  { code: "745", name: "Economía de la Energía", tipo: "ELECTIVA", vh: 4, reqs: ["291"], orient: { empresarial: "General", gobierno: "General" } },
+  { code: "748", name: "Evaluación de Proyectos", tipo: "OPTATIVA", vh: 4, reqs: ["291"], orient: { empresarial: "General", gobierno: "General" } },
+  { code: "764", name: "Gestión en la Economía Social", tipo: "OPTATIVA", vh: 4, reqs: ["559"], orient: { empresarial: "General", gobierno: "General" } },
+  { code: "780", name: "Economía Agropecuaria", tipo: "ELECTIVA", vh: 4, reqs: ["291"], orient: { empresarial: "General", gobierno: "General" } },
+  { code: "1716", name: "Economía y Género", tipo: "ELECTIVA", vh: 4, reqs: ["559"], orient: { empresarial: "General", gobierno: "General" } },
+  { code: "1717", name: "Evaluación de Impacto", tipo: "ELECTIVA", vh: 4, reqs: ["543"], orient: { empresarial: "General", gobierno: "General" } },
+  { code: "1721", name: "Economía del Comportamiento", tipo: "ELECTIVA", vh: 4, reqs: ["286"], orient: { empresarial: "General", gobierno: "General", investigacion: "General" } },
+  { code: "713", name: "Tópicos de Microeconomía", tipo: "OPTATIVA", vh: 4, reqs: ["286"], orient: { gobierno: "General", investigacion: "General" } },
+  { code: "765", name: "Economía Ambiental", tipo: "ELECTIVA", vh: 4, reqs: ["291"], orient: { gobierno: "General", investigacion: "General" } },
+  { code: "779", name: "Tópicos de Macroeconomía", tipo: "OPTATIVA", vh: 4, reqs: ["283", "546", "549"], orient: { gobierno: "General", investigacion: "General" } },
+  { code: "782", name: "Economía Laboral", tipo: "ELECTIVA", vh: 4, reqs: ["262", "291", "543"], orient: { gobierno: "General", investigacion: "General" } },
+  { code: "1287", name: "Economía Regional y Urbana", tipo: "ELECTIVA", vh: 4, reqs: ["291"], orient: { gobierno: "General", investigacion: "General" } },
+];
+
+const SEMINARIO = { code: "1562", name: "Seminario de Integración", tipo: "OBLIGATORIA", vh: null, reqs: ["283", "286", "546"] };
+
+const ORIENTACIONES = [
+  { key: "empresarial", label: "Empresarial", total: 4, minExclusivas: 2, seminario: false },
+  { key: "gobierno", label: "Gobierno y Pol. Públicas", total: 4, minExclusivas: 2, seminario: false },
+  { key: "investigacion", label: "Análisis e Investigación", total: 3, minExclusivas: 1, seminario: true },
+];
+
+const byCode = Object.fromEntries([...OBLIGATORIAS, ...OPTATIVAS, SEMINARIO].map((s) => [s.code, s]));
+
+// ---------------- APP ----------------
+function App() {
+  const [records, setRecords] = useState(cargarRegistros);
+  const [orientTab, setOrientTab] = useState("empresarial");
+  const [modalCode, setModalCode] = useState(null);
+
+  useEffect(() => {
+    storage.set("notas", JSON.stringify(records));
+  }, [records]);
+
+  // Set de aprobadas derivado de las notas (para correlatividades y progreso)
+  const approved = useMemo(
+    () => new Set(Object.keys(records).filter((c) => estadoDe(records[c]) === "approved")),
+    [records]
+  );
+
+  const addNota = (code, nota) => {
+    setRecords((prev) => {
+      const rec = prev[code] ?? { notas: [] };
+      return { ...prev, [code]: { notas: [...rec.notas, nota], sinNota: false } };
+    });
+  };
+
+  const removeNota = (code, index) => {
+    setRecords((prev) => {
+      const rec = prev[code];
+      if (!rec) return prev;
+      const notas = rec.notas.filter((_, i) => i !== index);
+      const next = { ...prev };
+      if (notas.length === 0 && !rec.sinNota) delete next[code];
+      else next[code] = { ...rec, notas };
+      return next;
+    });
+  };
+
+  const clearMateria = (code) => {
+    setRecords((prev) => {
+      const next = { ...prev };
+      delete next[code];
+      return next;
+    });
+  };
+
+  const tramoDone = PRIMER_TRAMO.every((c) => approved.has(c));
+
+  const isUnlocked = (subject) => {
+    if (approved.has(subject.code)) return true;
+    if (!subject.reqs || subject.reqs.length === 0) return true;
+    if (subject.reqs.includes("TRAMO")) return tramoDone;
+    return subject.reqs.every((c) => approved.has(c));
+  };
+
+  const missingReqs = (subject) => {
+    if (subject.reqs.includes("TRAMO")) {
+      return PRIMER_TRAMO.filter((c) => !approved.has(c)).map((c) => `${c} ${byCode[c].name}`);
+    }
+    return subject.reqs.filter((c) => !approved.has(c)).map((c) => `${c} ${byCode[c]?.name ?? c}`);
+  };
+
+  const stats = useMemo(() => {
+    const total = OBLIGATORIAS.length;
+    const done = OBLIGATORIAS.filter((s) => approved.has(s.code)).length;
+    return { total, done, pct: Math.round((done / total) * 100) };
+  }, [approved]);
+
+  const promedios = useMemo(() => {
+    const rendidas = [];
+    const aprobadas = [];
+    let sinNota = 0;
+    Object.values(records).forEach((rec) => {
+      rendidas.push(...rec.notas);
+      const nota = notaAprobacion(rec);
+      if (nota !== undefined) aprobadas.push(nota);
+      if (rec.sinNota && rec.notas.length === 0) sinNota++;
+    });
+    const avg = (arr) => (arr.length ? arr.reduce((s, n) => s + n, 0) / arr.length : null);
+    return {
+      rendidas: avg(rendidas), nRendidas: rendidas.length,
+      aprobadas: avg(aprobadas), nAprobadas: aprobadas.length,
+      sinNota,
+    };
+  }, [records]);
+
+  const availableForTab = useMemo(() => OPTATIVAS.filter((o) => o.orient[orientTab]), [orientTab]);
+
+  const orientProgress = useMemo(() => {
+    const totalDone = availableForTab.filter((o) => approved.has(o.code)).length;
+    const exclusivasDone = availableForTab.filter((o) => o.orient[orientTab] === "Exclusiva" && approved.has(o.code)).length;
+    const seminarioDone = approved.has(SEMINARIO.code);
+    return { totalDone, exclusivasDone, seminarioDone };
+  }, [approved, availableForTab, orientTab]);
+
+  const currentOrient = ORIENTACIONES.find((o) => o.key === orientTab);
+
+  const pillProps = (subject) => {
+    const rec = records[subject.code];
+    return {
+      subject,
+      estado: estadoDe(rec),
+      nota: notaAprobacion(rec),
+      unlocked: isUnlocked(subject),
+      missing: missingReqs(subject),
+      onClick: () => setModalCode(subject.code),
+    };
+  };
+
+  return (
+    <div style={styles.page}>
+      <header style={styles.header}>
+        <p style={styles.eyebrow}>UBA · Facultad de Ciencias Económicas</p>
+        <h1 style={styles.title}>Licenciatura en Economía</h1>
+        <div style={styles.progressTrack}>
+          <div style={{ ...styles.progressFill, width: `${stats.pct}%` }} />
+        </div>
+        <p style={styles.progressLabel}>{stats.done}/{stats.total} materias obligatorias aprobadas ({stats.pct}%)</p>
+
+        <div style={styles.statsRow}>
+          <StatCard label="Promedio con desaprobadas" value={fmt(promedios.rendidas)}
+            sub={`${promedios.nRendidas} ${promedios.nRendidas === 1 ? "nota rendida" : "notas rendidas"}`} />
+          <StatCard label="Promedio de aprobadas" value={fmt(promedios.aprobadas)}
+            sub={`${promedios.nAprobadas} ${promedios.nAprobadas === 1 ? "materia" : "materias"}`} />
+        </div>
+        {promedios.sinNota > 0 && (
+          <p style={styles.statsNote}>
+            {promedios.sinNota} {promedios.sinNota === 1 ? "materia aprobada no tiene" : "materias aprobadas no tienen"} nota cargada y no entran en el promedio. Tocalas para agregarla.
+          </p>
+        )}
+      </header>
+
+      <main style={styles.yearsWrap}>
+        {YEARS.map((y) => (
+          <div key={y.key} style={styles.yearCol}>
+            <h2 style={styles.yearTitle}>{y.label}</h2>
+            {y.codes.map((code) => (
+              <SubjectPill key={code} {...pillProps(byCode[code])} />
+            ))}
+          </div>
+        ))}
+      </main>
+
+      <section style={styles.orientSection}>
+        <h2 style={styles.sectionTitle}>Orientación</h2>
+        <div style={styles.tabRow}>
+          {ORIENTACIONES.map((o) => (
+            <button key={o.key} onClick={() => setOrientTab(o.key)}
+              style={{ ...styles.tabBtn, ...(orientTab === o.key ? styles.tabBtnActive : {}) }}>
+              {o.label}
+            </button>
+          ))}
+        </div>
+
+        <div style={styles.quotaBox}>
+          <QuotaRow label={`Materias elegidas (mínimo ${currentOrient.minExclusivas} exclusivas)`} done={orientProgress.totalDone} need={currentOrient.total} />
+          <QuotaRow label="De esas, Exclusivas de la orientación" done={orientProgress.exclusivasDone} need={currentOrient.minExclusivas} />
+          {currentOrient.seminario && <QuotaRow label="Seminario de Integración" done={orientProgress.seminarioDone ? 1 : 0} need={1} />}
+        </div>
+
+        <p style={styles.disclaimer}>
+          ℹ️ Empresarial y Gobierno: 4 materias, mínimo 2 exclusivas (y al menos 2 con carga práctica de 148h, fuera de esta lista).
+          Investigación: 3 materias, mínimo 1 exclusiva, + Seminario. Abajo solo se muestran las que cuentan para la orientación elegida.
+        </p>
+      </section>
+
+      <section style={styles.optSection}>
+        <h2 style={styles.sectionTitle}>Optativas y Electivas — {currentOrient.label}</h2>
+        <div style={styles.optGrid}>
+          {availableForTab.map((o) => (
+            <OptCard key={o.code} {...pillProps(o)} condicion={o.orient[orientTab]} />
+          ))}
+          {currentOrient.seminario && (
+            <OptCard {...pillProps(SEMINARIO)} condicion="Exclusiva" />
+          )}
+        </div>
+      </section>
+
+      <footer style={styles.footer}>Tocá una materia habilitada para cargar tu nota. Se guarda solo en este navegador.</footer>
+
+      {modalCode && (
+        <GradeModal
+          key={modalCode}
+          subject={byCode[modalCode]}
+          rec={records[modalCode]}
+          onAdd={(n) => addNota(modalCode, n)}
+          onRemoveAt={(i) => removeNota(modalCode, i)}
+          onClear={() => clearMateria(modalCode)}
+          onClose={() => setModalCode(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+function StatCard({ label, value, sub }) {
+  return (
+    <div style={styles.statCard}>
+      <span style={styles.statLabel}>{label}</span>
+      <span style={styles.statValue}>{value}</span>
+      <span style={styles.statSub}>{sub}</span>
+    </div>
+  );
+}
+
+function SubjectPill({ subject, estado, nota, unlocked, missing, onClick }) {
+  const state = estado ?? (unlocked ? "unlocked" : "locked");
+  return (
+    <button onClick={onClick} disabled={state === "locked"}
+      title={state === "locked" ? `Falta: ${missing.join(", ")}` : subject.name}
+      style={{
+        ...styles.pill,
+        ...(state === "approved" ? styles.pillApproved : {}),
+        ...(state === "failed" ? styles.pillFailed : {}),
+        ...(state === "locked" ? styles.pillLocked : {}),
+      }}>
+      <span style={{ ...styles.pillText, ...(state === "approved" ? styles.strike : {}) }}>{subject.name}</span>
+      {state === "approved" && <span style={styles.pillGrade}>✓{nota !== undefined ? ` ${fmtNota(nota)}` : ""}</span>}
+      {state === "failed" && <span style={styles.pillFailedTag}>✗ recursar</span>}
+      {state === "locked" && <span>🔒</span>}
+    </button>
+  );
+}
+
+function OptCard({ subject, condicion, estado, nota, unlocked, missing, onClick }) {
+  const state = estado ?? (unlocked ? "unlocked" : "locked");
+  return (
+    <button onClick={onClick} disabled={state === "locked"}
+      title={state === "locked" ? `Falta: ${missing.join(", ")}` : subject.name}
+      style={{
+        ...styles.optCard,
+        ...(state === "approved" ? styles.optCardApproved : {}),
+        ...(state === "failed" ? styles.optCardFailed : {}),
+        ...(state === "locked" ? styles.optCardLocked : {}),
+      }}>
+      <div style={styles.optTop}>
+        <span style={styles.optCode}>{subject.code}</span>
+        <span style={{ ...styles.badge, background: condicion === "Exclusiva" ? "#C23B6B" : "#F0AEC8" }}>{condicion}</span>
+        {state === "approved" && <span style={{ marginLeft: "auto", fontWeight: 700 }}>✓{nota !== undefined ? ` ${fmtNota(nota)}` : ""}</span>}
+        {state === "failed" && <span style={{ marginLeft: "auto", ...styles.pillFailedTag }}>✗ recursar</span>}
+        {state === "locked" && <span style={{ marginLeft: "auto" }}>🔒</span>}
+      </div>
+      <span style={{ ...styles.optName, ...(state === "approved" ? styles.strike : {}) }}>{subject.name}</span>
+      <span style={styles.optMeta}>{subject.tipo} {subject.vh ? `· ${subject.vh} VH` : ""}</span>
+    </button>
+  );
+}
+
+function GradeModal({ subject, rec, onAdd, onRemoveAt, onClear, onClose }) {
+  const [valor, setValor] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const notas = rec?.notas ?? [];
+  const aprobada = notas.some((n) => n >= 4);
+  const desaprobada = !aprobada && notas.length > 0;
+  const sinNota = rec?.sinNota && notas.length === 0;
+  const notaFinal = notaAprobacion(rec);
+
+  const submit = (e) => {
+    e.preventDefault();
+    const n = parseFloat(valor.replace(",", "."));
+    if (isNaN(n) || n < 1 || n > 10) {
+      setError("Ingresá una nota entre 1 y 10");
+      return;
+    }
+    onAdd(n);
+    setValor("");
+    setError("");
+    if (n >= 4) onClose();
+  };
+
+  return (
+    <div style={styles.overlay} onClick={onClose}>
+      <div style={styles.modal} onClick={(e) => e.stopPropagation()}>
+        <div style={styles.modalHead}>
+          <div>
+            <span style={styles.modalCode}>{subject.code}</span>
+            <h3 style={styles.modalTitle}>{subject.name}</h3>
+          </div>
+          <button onClick={onClose} style={styles.closeBtn} aria-label="Cerrar">×</button>
+        </div>
+
+        {notas.length > 0 && (
+          <div style={styles.attemptList}>
+            {notas.map((n, i) => (
+              <div key={i} style={styles.attemptRow}>
+                <span style={styles.attemptLabel}>{i === 0 ? "Cursada" : `Recursada ${notas.length > 2 ? i : ""}`.trim()}</span>
+                <span style={{ ...styles.gradeChip, ...(n >= 4 ? styles.gradeChipOk : styles.gradeChipFail) }}>{fmtNota(n)}</span>
+                <button onClick={() => onRemoveAt(i)} style={styles.trashBtn} title="Borrar esta nota">🗑</button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {sinNota && <p style={styles.infoMsg}>Marcada como aprobada, sin nota cargada. Agregala para que cuente en el promedio.</p>}
+        {desaprobada && <p style={styles.warnMsg}>Desaprobada: hay que recursarla. Cuando la cierres, cargá la nueva nota acá.</p>}
+        {aprobada && <p style={styles.okMsg}>Aprobada con {fmtNota(notaFinal)} ✓</p>}
+
+        {!aprobada && (
+          <form onSubmit={submit} style={styles.gradeForm}>
+            <label style={styles.gradeLabel}>
+              {desaprobada ? "Nota de la recursada" : "¿Cómo te cerró?"}
+            </label>
+            <div style={styles.gradeInputRow}>
+              <input
+                autoFocus
+                inputMode="decimal"
+                placeholder="1 a 10"
+                value={valor}
+                onChange={(e) => { setValor(e.target.value); setError(""); }}
+                style={styles.gradeInput}
+              />
+              <button type="submit" style={styles.saveBtn}>Guardar</button>
+            </div>
+            {error && <span style={styles.errorMsg}>{error}</span>}
+            <span style={styles.hint}>Con 4 o más queda aprobada; con menos, queda para recursar.</span>
+          </form>
+        )}
+
+        {rec && (
+          <button onClick={() => { onClear(); onClose(); }} style={styles.clearBtn}>
+            Desmarcar materia (borra sus notas)
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function QuotaRow({ label, done, need }) {
+  const complete = done >= need;
+  const pct = Math.min(100, Math.round((done / need) * 100));
+  return (
+    <div style={styles.quotaRow}>
+      <div style={styles.quotaHead}>
+        <span style={styles.quotaLabel}>{label}</span>
+        <span style={{ ...styles.quotaCount, color: complete ? "#C23B6B" : "#B15C8E" }}>{done}/{need}</span>
+      </div>
+      <div style={styles.quotaTrack}><div style={{ ...styles.quotaFill, width: `${pct}%` }} /></div>
+    </div>
+  );
+}
+
+const styles = {
+  page: { minHeight: "100vh", background: "linear-gradient(180deg, #FFF6F9 0%, #FDEFF5 40%, #FCE9F1 100%)", fontFamily: "'Space Grotesk', sans-serif", color: "#5C2C42", paddingBottom: "40px" },
+  header: { padding: "28px 24px 8px", maxWidth: 1200, margin: "0 auto" },
+  eyebrow: { fontSize: 12, letterSpacing: "0.08em", textTransform: "uppercase", color: "#B15C8E", fontWeight: 600, margin: 0 },
+  title: { fontFamily: "'Fraunces', serif", fontSize: "clamp(26px, 4.5vw, 36px)", fontWeight: 600, margin: "4px 0 0", color: "#7A2248" },
+  progressTrack: { marginTop: 18, height: 9, borderRadius: 999, background: "#F6DCE7", overflow: "hidden", maxWidth: 420 },
+  progressFill: { height: "100%", borderRadius: 999, background: "linear-gradient(90deg, #F291B6, #C23B6B)", transition: "width 0.5s ease" },
+  progressLabel: { fontSize: 12.5, color: "#B15C8E", marginTop: 6 },
+
+  statsRow: { display: "flex", gap: 12, flexWrap: "wrap", marginTop: 16 },
+  statCard: { background: "#fff", border: "1px solid #F3D3E1", borderRadius: 14, padding: "12px 16px", display: "flex", flexDirection: "column", gap: 2, minWidth: 190 },
+  statLabel: { fontSize: 11.5, color: "#B15C8E", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.04em" },
+  statValue: { fontFamily: "'Fraunces', serif", fontSize: 30, fontWeight: 600, color: "#7A2248", lineHeight: 1.1 },
+  statSub: { fontSize: 11.5, color: "#A9788C" },
+  statsNote: { fontSize: 11.5, color: "#A9788C", marginTop: 8 },
+
+  yearsWrap: { maxWidth: 1200, margin: "20px auto 0", padding: "0 24px", display: "flex", gap: 16, overflowX: "auto", WebkitOverflowScrolling: "touch" },
+  yearCol: { background: "#FDEFF5", borderRadius: 16, padding: "14px 12px", minWidth: 190, flex: "1 1 190px", display: "flex", flexDirection: "column", gap: 8 },
+  yearTitle: { fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 17, color: "#B34070", textAlign: "center", margin: "2px 0 6px" },
+  pill: { border: "1px solid #F3D3E1", background: "#fff", borderRadius: 12, padding: "10px 12px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: "inherit" },
+  pillApproved: { background: "#F6C7D9", borderColor: "#F0AEC8", color: "#7A2248" },
+  pillFailed: { background: "#FFF1EE", borderColor: "#EBA9A0", borderStyle: "dashed" },
+  pillLocked: { background: "#FBF4F6", borderColor: "#F1E2E8", opacity: 0.6, cursor: "not-allowed" },
+  pillText: { fontSize: 12.5, lineHeight: 1.3 },
+  pillGrade: { fontWeight: 700, fontSize: 13, whiteSpace: "nowrap" },
+  pillFailedTag: { fontSize: 10.5, fontWeight: 700, color: "#B8443A", whiteSpace: "nowrap" },
+  strike: { textDecoration: "line-through" },
+  sectionTitle: { fontFamily: "'Fraunces', serif", fontSize: 22, fontWeight: 600, color: "#7A2248", margin: "0 0 12px" },
+  orientSection: { maxWidth: 1200, margin: "36px auto 0", padding: "0 24px" },
+  tabRow: { display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 },
+  tabBtn: { border: "1px solid #F0C7D8", background: "#fff", color: "#B15C8E", borderRadius: 999, padding: "8px 16px", fontSize: 13, fontWeight: 500, cursor: "pointer", fontFamily: "inherit" },
+  tabBtnActive: { background: "#D94A79", borderColor: "#D94A79", color: "#fff" },
+  quotaBox: { background: "#fff", border: "1px solid #F3D3E1", borderRadius: 16, padding: "16px 18px", display: "flex", flexDirection: "column", gap: 14 },
+  quotaRow: { display: "flex", flexDirection: "column", gap: 6 },
+  quotaHead: { display: "flex", justifyContent: "space-between", fontSize: 13 },
+  quotaLabel: { color: "#5C2C42", fontWeight: 500 },
+  quotaCount: { fontWeight: 700 },
+  quotaTrack: { height: 7, borderRadius: 999, background: "#F6DCE7", overflow: "hidden" },
+  quotaFill: { height: "100%", background: "linear-gradient(90deg, #F291B6, #C23B6B)", borderRadius: 999, transition: "width 0.4s ease" },
+  disclaimer: { fontSize: 11.5, color: "#A9788C", marginTop: 12, lineHeight: 1.5 },
+  optSection: { maxWidth: 1200, margin: "36px auto 0", padding: "0 24px" },
+  optGrid: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))", gap: 12 },
+  optCard: { border: "1px solid #F3D3E1", background: "#fff", borderRadius: 14, padding: "12px 14px", display: "flex", flexDirection: "column", gap: 6, cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: "inherit" },
+  optCardApproved: { background: "linear-gradient(160deg,#DE5484,#C23B6B)", borderColor: "#C23B6B", color: "#fff" },
+  optCardFailed: { background: "#FFF1EE", borderColor: "#EBA9A0", borderStyle: "dashed" },
+  optCardLocked: { background: "#FBF4F6", borderColor: "#F1E2E8", opacity: 0.65, cursor: "not-allowed" },
+  optTop: { display: "flex", alignItems: "center", gap: 8 },
+  optCode: { fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 13.5 },
+  badge: { fontSize: 9.5, fontWeight: 700, color: "#fff", padding: "2px 8px", borderRadius: 999, textTransform: "uppercase", letterSpacing: "0.03em" },
+  optName: { fontSize: 12.5, lineHeight: 1.35 },
+  optMeta: { fontSize: 10.5, opacity: 0.75 },
+  footer: { textAlign: "center", fontSize: 11.5, color: "#B492A2", marginTop: 32, padding: "0 24px" },
+
+  // Modal de notas
+  overlay: { position: "fixed", inset: 0, background: "rgba(92,44,66,0.35)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, zIndex: 50 },
+  modal: { background: "#fff", borderRadius: 18, padding: "18px 20px 20px", width: "min(400px, 100%)", boxShadow: "0 18px 50px rgba(122,34,72,0.25)", display: "flex", flexDirection: "column", gap: 12, animation: "popIn 0.18s ease", fontFamily: "'Space Grotesk', sans-serif", color: "#5C2C42" },
+  modalHead: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 },
+  modalCode: { fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 13, color: "#B15C8E" },
+  modalTitle: { fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 19, color: "#7A2248", margin: "2px 0 0", lineHeight:
