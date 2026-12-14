@@ -4,6 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Mi recorrido — Licenciatura en Economía UBA</title>
+<link rel="icon" type="image/png" href="fce.png" />
+<link rel="apple-touch-icon" href="fce.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,500&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
@@ -11,7 +13,7 @@
 <script src="https://unpkg.com/@babel/standalone@7.26.4/babel.min.js"></script>
 <style>
   * { box-sizing: border-box; }
-  body { margin: 0; }
+  body { margin: 0; background: var(--bg1, #FFF6F9); }
   @keyframes popIn { from { transform: scale(0.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 </style>
 </head>
@@ -33,6 +35,86 @@ const storage = {
     try { localStorage.setItem(key, value); } catch (e) { console.error(e); }
   },
 };
+
+// ---------------- TEMAS DE COLOR ----------------
+const ESTADOS_CLAROS = {
+  "--reg-bg": "#FFF4E0", "--reg-border": "#F2C98A", "--reg-text": "#7A4A0C", "--reg-strong": "#A86A12",
+  "--fail-bg": "#FFF1EE", "--fail-border": "#EBA9A0", "--fail-text": "#B8443A", "--fail-chip": "#FADCD7",
+};
+
+const ROSA = {
+  "--bg1": "#FFF6F9", "--bg2": "#FDEFF5", "--bg3": "#FCE9F1",
+  "--surface": "#fff", "--soft": "#FFF6F9",
+  "--text": "#5C2C42", "--title": "#7A2248", "--muted": "#B15C8E",
+  "--subtle": "#A9788C", "--faint": "#B492A2",
+  "--border": "#F3D3E1", "--border-strong": "#F0C7D8", "--track": "#F6DCE7",
+  "--primary": "#D94A79", "--primary-light": "#DE5484", "--accent": "#C23B6B",
+  "--grad-start": "#F291B6", "--approved-bg": "#F6C7D9", "--approved-border": "#F0AEC8",
+  "--year-title": "#B34070", "--on-primary": "#fff",
+  "--locked-bg": "#FBF4F6", "--locked-border": "#F1E2E8",
+  "--overlay": "rgba(92,44,66,0.35)", "--shadow": "0 18px 50px rgba(122,34,72,0.25)",
+};
+
+// Genera una paleta clara a partir de un tono (h), un factor de saturación (f)
+// y un ajuste de oscuridad para los colores fuertes (d)
+const generarTema = (h, f = 1, d = 0) => {
+  const c = (s, l) => `hsl(${h} ${Math.round(s * f)}% ${l}%)`;
+  const k = (s, l) => c(s, l + d);
+  return {
+    "--bg1": c(100, 98), "--bg2": c(82, 96), "--bg3": c(77, 95),
+    "--surface": "#fff", "--soft": c(100, 98),
+    "--text": c(35, 25), "--title": c(56, 30), "--muted": k(34, 50),
+    "--subtle": c(22, 55), "--faint": c(20, 64),
+    "--border": c(60, 89), "--border-strong": c(60, 85), "--track": c(63, 91),
+    "--primary": k(65, 55), "--primary-light": k(67, 60), "--accent": k(53, 47),
+    "--grad-start": c(79, 75), "--approved-bg": c(72, 87), "--approved-border": c(69, 80),
+    "--year-title": k(47, 46), "--on-primary": "#fff",
+    "--locked-bg": c(47, 97), "--locked-border": c(38, 92),
+    "--overlay": `hsl(${h} ${Math.round(35 * f)}% 20% / 0.35)`,
+    "--shadow": `0 18px 50px hsl(${h} ${Math.round(56 * f)}% 25% / 0.25)`,
+  };
+};
+
+const NEGRO = {
+  "--bg1": "#111113", "--bg2": "#18181B", "--bg3": "#1D1D21",
+  "--surface": "#222226", "--soft": "#29292E",
+  "--text": "#E4E4E7", "--title": "#FAFAFA", "--muted": "#A1A1AA",
+  "--subtle": "#8E8E98", "--faint": "#6E6E78",
+  "--border": "#33333A", "--border-strong": "#45454D", "--track": "#33333A",
+  "--primary": "#E4E4E7", "--primary-light": "#D4D4D8", "--accent": "#F4F4F5",
+  "--grad-start": "#71717A", "--approved-bg": "#3F3F46", "--approved-border": "#52525B",
+  "--year-title": "#D4D4D8", "--on-primary": "#111113",
+  "--locked-bg": "#19191C", "--locked-border": "#26262B",
+  "--overlay": "rgba(0,0,0,0.6)", "--shadow": "0 18px 50px rgba(0,0,0,0.6)",
+  "--reg-bg": "#33280F", "--reg-border": "#7A5A1E", "--reg-text": "#F3D9A4", "--reg-strong": "#F5B94A",
+  "--fail-bg": "#3A1E1B", "--fail-border": "#8A3A33", "--fail-text": "#F4A097", "--fail-chip": "#4D2420",
+};
+
+const TEMAS = {
+  rosa:     { label: "Rosa",     vars: { ...ESTADOS_CLAROS, ...ROSA } },
+  violeta:  { label: "Violeta",  vars: { ...ESTADOS_CLAROS, ...generarTema(272, 0.85) } },
+  verde:    { label: "Verde",    vars: { ...ESTADOS_CLAROS, ...generarTema(150, 0.7, -8) } },
+  azul:     { label: "Azul",     vars: { ...ESTADOS_CLAROS, ...generarTema(214, 0.9, -4) } },
+  rojo:     { label: "Rojo",     vars: { ...ESTADOS_CLAROS, ...generarTema(356, 0.95, -4) } },
+  amarillo: { label: "Amarillo", vars: { ...ESTADOS_CLAROS, ...generarTema(44, 1, -14) } },
+  naranja:  { label: "Naranja",  vars: { ...ESTADOS_CLAROS, ...generarTema(24, 1, -6) } },
+  negro:    { label: "Negro",    vars: NEGRO, swatch: "#18181B" },
+  blanco:   { label: "Blanco",   vars: { ...ESTADOS_CLAROS, ...generarTema(0, 0, -22) }, swatch: "#FFFFFF" },
+};
+
+const aplicarTema = (key) => {
+  const t = TEMAS[key] ?? TEMAS.rosa;
+  const root = document.documentElement;
+  Object.entries(t.vars).forEach(([k, v]) => root.style.setProperty(k, v));
+  root.style.colorScheme = key === "negro" ? "dark" : "light";
+};
+
+const temaInicial = () => {
+  const r = storage.get("tema");
+  return r && TEMAS[r.value] ? r.value : "rosa";
+};
+
+aplicarTema(temaInicial());
 
 const MAX_LLAMADOS = 10;
 
@@ -171,10 +253,17 @@ const OPTATIVAS = [
 const SEMINARIO = { code: "1562", name: "Seminario de Integración", tipo: "OBLIGATORIA", vh: null, reqs: ["283", "286", "546"] };
 
 const ORIENTACIONES = [
-  { key: "empresarial", label: "Empresarial", total: 4, minExclusivas: 2, seminario: false },
-  { key: "gobierno", label: "Gobierno y Pol. Públicas", total: 4, minExclusivas: 2, seminario: false },
-  { key: "investigacion", label: "Análisis e Investigación", total: 3, minExclusivas: 1, seminario: true },
+  { key: "empresarial", label: "Empresarial", short: "Empresarial", total: 4, minExclusivas: 2, seminario: false },
+  { key: "gobierno", label: "Gobierno y Pol. Públicas", short: "Gobierno", total: 4, minExclusivas: 2, seminario: false },
+  { key: "investigacion", label: "Análisis e Investigación", short: "Investigación", total: 3, minExclusivas: 1, seminario: true },
 ];
+
+// Exclusivas agrupadas por orientación, y generales en una sola lista
+const EXCLUSIVAS = Object.fromEntries(
+  ORIENTACIONES.map((o) => [o.key, OPTATIVAS.filter((s) => s.orient[o.key] === "Exclusiva")])
+);
+const GENERALES = OPTATIVAS.filter((s) => Object.values(s.orient).includes("General"));
+const orientacionesDe = (s) => ORIENTACIONES.filter((o) => s.orient[o.key] === "General").map((o) => o.short);
 
 const byCode = Object.fromEntries([...OBLIGATORIAS, ...OPTATIVAS, SEMINARIO].map((s) => [s.code, s]));
 
@@ -183,10 +272,16 @@ function App() {
   const [records, setRecords] = useState(cargarRegistros);
   const [orientTab, setOrientTab] = useState("empresarial");
   const [modalCode, setModalCode] = useState(null);
+  const [tema, setTema] = useState(temaInicial);
 
   useEffect(() => {
     storage.set("notas", JSON.stringify(records));
   }, [records]);
+
+  useEffect(() => {
+    aplicarTema(tema);
+    storage.set("tema", tema);
+  }, [tema]);
 
   // Aprobadas: cuentan para el progreso y la orientación
   const approved = useMemo(
@@ -303,7 +398,10 @@ function App() {
   return (
     <div style={styles.page}>
       <header style={styles.header}>
-        <p style={styles.eyebrow}>UBA · Facultad de Ciencias Económicas</p>
+        <div style={styles.headTop}>
+          <p style={styles.eyebrow}>UBA · Facultad de Ciencias Económicas</p>
+          <ThemePicker tema={tema} onChange={setTema} />
+        </div>
         <h1 style={styles.title}>Licenciatura en Economía</h1>
         <div style={styles.progressTrack}>
           <div style={{ ...styles.progressFill, width: `${stats.pct}%` }} />
@@ -356,19 +454,42 @@ function App() {
 
         <p style={styles.disclaimer}>
           ℹ️ Empresarial y Gobierno: 4 materias, mínimo 2 exclusivas (y al menos 2 con carga práctica de 148h, fuera de esta lista).
-          Investigación: 3 materias, mínimo 1 exclusiva, + Seminario. Abajo solo se muestran las que cuentan para la orientación elegida.
+          Investigación: 3 materias, mínimo 1 exclusiva, + Seminario. Las exclusivas cuentan solo para su orientación; las generales, para las orientaciones que indica cada tarjeta.
         </p>
       </section>
 
       <section style={styles.optSection}>
-        <h2 style={styles.sectionTitle}>Optativas y Electivas — {currentOrient.label}</h2>
+        <h2 style={styles.sectionTitle}>Exclusivas por orientación</h2>
+        <p style={styles.sectionSub}>Cada una cuenta solo para la orientación de su columna.</p>
+        <div style={styles.exclGrid}>
+          {ORIENTACIONES.map((o) => {
+            const aprobadas = EXCLUSIVAS[o.key].filter((s) => approved.has(s.code)).length;
+            const activa = orientTab === o.key;
+            return (
+              <div key={o.key} style={{ ...styles.exclCol, ...(activa ? styles.exclColActive : {}) }}>
+                <button onClick={() => setOrientTab(o.key)} style={styles.exclHead} title="Ver esta orientación">
+                  <span style={styles.exclTitle}>{o.label}</span>
+                  <span style={{ ...styles.exclCount, color: aprobadas >= o.minExclusivas ? "var(--accent)" : "var(--muted)" }}>
+                    {aprobadas}/{o.minExclusivas} mín.
+                  </span>
+                </button>
+                {EXCLUSIVAS[o.key].map((s) => (
+                  <OptCard key={s.code} {...pillProps(s)} />
+                ))}
+                {o.seminario && <OptCard {...pillProps(SEMINARIO)} tags={["Obligatorio"]} />}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <section style={styles.optSection}>
+        <h2 style={styles.sectionTitle}>Generales</h2>
+        <p style={styles.sectionSub}>Cuentan para cada orientación marcada en la tarjeta.</p>
         <div style={styles.optGrid}>
-          {availableForTab.map((o) => (
-            <OptCard key={o.code} {...pillProps(o)} condicion={o.orient[orientTab]} />
+          {GENERALES.map((s) => (
+            <OptCard key={s.code} {...pillProps(s)} tags={orientacionesDe(s)} />
           ))}
-          {currentOrient.seminario && (
-            <OptCard {...pillProps(SEMINARIO)} condicion="Exclusiva" />
-          )}
         </div>
       </section>
 
@@ -387,6 +508,22 @@ function App() {
           onClose={() => setModalCode(null)}
         />
       )}
+    </div>
+  );
+}
+
+function ThemePicker({ tema, onChange }) {
+  return (
+    <div style={styles.themeRow}>
+      <span style={styles.themeLabel}>Color</span>
+      {Object.entries(TEMAS).map(([k, t]) => (
+        <button key={k} onClick={() => onChange(k)} title={t.label} aria-label={`Color ${t.label}`}
+          style={{
+            ...styles.swatch,
+            background: t.swatch ?? t.vars["--primary"],
+            ...(tema === k ? styles.swatchActive : {}),
+          }} />
+      ))}
     </div>
   );
 }
@@ -427,7 +564,7 @@ function SubjectPill({ subject, estado, nota, unlocked, missing, onClick }) {
   );
 }
 
-function OptCard({ subject, condicion, estado, nota, unlocked, missing, onClick }) {
+function OptCard({ subject, tags = [], estado, nota, unlocked, missing, onClick }) {
   const state = estado ?? (unlocked ? "unlocked" : "locked");
   return (
     <button onClick={onClick} disabled={state === "locked"}
@@ -441,11 +578,15 @@ function OptCard({ subject, condicion, estado, nota, unlocked, missing, onClick 
       }}>
       <div style={styles.optTop}>
         <span style={styles.optCode}>{subject.code}</span>
-        <span style={{ ...styles.badge, background: condicion === "Exclusiva" ? "#C23B6B" : "#F0AEC8" }}>{condicion}</span>
         <span style={{ marginLeft: "auto" }}><EstadoTag state={state} nota={nota} /></span>
       </div>
       <span style={{ ...styles.optName, ...(state === "approved" ? styles.strike : {}) }}>{subject.name}</span>
       <span style={styles.optMeta}>{subject.tipo} {subject.vh ? `· ${subject.vh} VH` : ""}</span>
+      {tags.length > 0 && (
+        <div style={styles.tagRow}>
+          {tags.map((t) => <span key={t} style={styles.tag}>{t}</span>)}
+        </div>
+      )}
     </button>
   );
 }
@@ -589,7 +730,7 @@ function QuotaRow({ label, done, need }) {
     <div style={styles.quotaRow}>
       <div style={styles.quotaHead}>
         <span style={styles.quotaLabel}>{label}</span>
-        <span style={{ ...styles.quotaCount, color: complete ? "#C23B6B" : "#B15C8E" }}>{done}/{need}</span>
+        <span style={{ ...styles.quotaCount, color: complete ? "var(--accent)" : "var(--muted)" }}>{done}/{need}</span>
       </div>
       <div style={styles.quotaTrack}><div style={{ ...styles.quotaFill, width: `${pct}%` }} /></div>
     </div>
@@ -597,95 +738,111 @@ function QuotaRow({ label, done, need }) {
 }
 
 const styles = {
-  page: { minHeight: "100vh", background: "linear-gradient(180deg, #FFF6F9 0%, #FDEFF5 40%, #FCE9F1 100%)", fontFamily: "'Space Grotesk', sans-serif", color: "#5C2C42", paddingBottom: "40px" },
+  page: { minHeight: "100vh", background: "linear-gradient(180deg, var(--bg1) 0%, var(--bg2) 40%, var(--bg3) 100%)", fontFamily: "'Space Grotesk', sans-serif", color: "var(--text)", paddingBottom: "40px" },
   header: { padding: "28px 24px 8px", maxWidth: 1200, margin: "0 auto" },
-  eyebrow: { fontSize: 12, letterSpacing: "0.08em", textTransform: "uppercase", color: "#B15C8E", fontWeight: 600, margin: 0 },
-  title: { fontFamily: "'Fraunces', serif", fontSize: "clamp(26px, 4.5vw, 36px)", fontWeight: 600, margin: "4px 0 0", color: "#7A2248" },
-  progressTrack: { marginTop: 18, height: 9, borderRadius: 999, background: "#F6DCE7", overflow: "hidden", maxWidth: 420 },
-  progressFill: { height: "100%", borderRadius: 999, background: "linear-gradient(90deg, #F291B6, #C23B6B)", transition: "width 0.5s ease" },
-  progressLabel: { fontSize: 12.5, color: "#B15C8E", marginTop: 6 },
+  headTop: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" },
+  eyebrow: { fontSize: 12, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--muted)", fontWeight: 600, margin: 0 },
+  title: { fontFamily: "'Fraunces', serif", fontSize: "clamp(26px, 4.5vw, 36px)", fontWeight: 600, margin: "4px 0 0", color: "var(--title)" },
+  progressTrack: { marginTop: 18, height: 9, borderRadius: 999, background: "var(--track)", overflow: "hidden", maxWidth: 420 },
+  progressFill: { height: "100%", borderRadius: 999, background: "linear-gradient(90deg, var(--grad-start), var(--accent))", transition: "width 0.5s ease" },
+  progressLabel: { fontSize: 12.5, color: "var(--muted)", marginTop: 6 },
+
+  themeRow: { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" },
+  themeLabel: { fontSize: 11.5, color: "var(--muted)", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.04em", marginRight: 2 },
+  swatch: { width: 20, height: 20, borderRadius: 999, border: "2px solid var(--surface)", boxShadow: "0 0 0 1px var(--border-strong)", cursor: "pointer", padding: 0, transition: "transform 0.15s ease" },
+  swatchActive: { boxShadow: "0 0 0 2px var(--accent)", transform: "scale(1.15)" },
 
   statsRow: { display: "flex", gap: 12, flexWrap: "wrap", marginTop: 16 },
-  statCard: { background: "#fff", border: "1px solid #F3D3E1", borderRadius: 14, padding: "12px 16px", display: "flex", flexDirection: "column", gap: 2, minWidth: 190 },
-  statLabel: { fontSize: 11.5, color: "#B15C8E", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.04em" },
-  statValue: { fontFamily: "'Fraunces', serif", fontSize: 30, fontWeight: 600, color: "#7A2248", lineHeight: 1.1 },
-  statSub: { fontSize: 11.5, color: "#A9788C" },
-  statsNote: { fontSize: 11.5, color: "#A9788C", marginTop: 8 },
+  statCard: { background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 14, padding: "12px 16px", display: "flex", flexDirection: "column", gap: 2, minWidth: 190 },
+  statLabel: { fontSize: 11.5, color: "var(--muted)", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.04em" },
+  statValue: { fontFamily: "'Fraunces', serif", fontSize: 30, fontWeight: 600, color: "var(--title)", lineHeight: 1.1 },
+  statSub: { fontSize: 11.5, color: "var(--subtle)" },
+  statsNote: { fontSize: 11.5, color: "var(--subtle)", marginTop: 8 },
 
   yearsWrap: { maxWidth: 1200, margin: "20px auto 0", padding: "0 24px", display: "flex", gap: 16, overflowX: "auto", WebkitOverflowScrolling: "touch" },
-  yearCol: { background: "#FDEFF5", borderRadius: 16, padding: "14px 12px", minWidth: 190, flex: "1 1 190px", display: "flex", flexDirection: "column", gap: 8 },
-  yearTitle: { fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 17, color: "#B34070", textAlign: "center", margin: "2px 0 6px" },
-  pill: { border: "1px solid #F3D3E1", background: "#fff", borderRadius: 12, padding: "10px 12px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: "inherit" },
-  pillApproved: { background: "#F6C7D9", borderColor: "#F0AEC8", color: "#7A2248" },
-  pillRegular: { background: "#FFF4E0", borderColor: "#F2C98A" },
-  pillFailed: { background: "#FFF1EE", borderColor: "#EBA9A0", borderStyle: "dashed" },
-  pillLocked: { background: "#FBF4F6", borderColor: "#F1E2E8", opacity: 0.6, cursor: "not-allowed" },
+  yearCol: { background: "var(--bg2)", borderRadius: 16, padding: "14px 12px", minWidth: 190, flex: "1 1 190px", display: "flex", flexDirection: "column", gap: 8 },
+  yearTitle: { fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 17, color: "var(--year-title)", textAlign: "center", margin: "2px 0 6px" },
+  pill: { border: "1px solid var(--border)", background: "var(--surface)", borderRadius: 12, padding: "10px 12px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: "inherit" },
+  pillApproved: { background: "var(--approved-bg)", borderColor: "var(--approved-border)", color: "var(--title)" },
+  pillRegular: { background: "var(--reg-bg)", borderColor: "var(--reg-border)" },
+  pillFailed: { background: "var(--fail-bg)", borderColor: "var(--fail-border)", borderStyle: "dashed" },
+  pillLocked: { background: "var(--locked-bg)", borderColor: "var(--locked-border)", opacity: 0.6, cursor: "not-allowed" },
   pillText: { fontSize: 12.5, lineHeight: 1.3 },
   pillGrade: { fontWeight: 700, fontSize: 13, whiteSpace: "nowrap" },
-  pillRegularTag: { fontSize: 10.5, fontWeight: 700, color: "#A86A12", whiteSpace: "nowrap" },
-  pillFailedTag: { fontSize: 10.5, fontWeight: 700, color: "#B8443A", whiteSpace: "nowrap" },
+  pillRegularTag: { fontSize: 10.5, fontWeight: 700, color: "var(--reg-strong)", whiteSpace: "nowrap" },
+  pillFailedTag: { fontSize: 10.5, fontWeight: 700, color: "var(--fail-text)", whiteSpace: "nowrap" },
   strike: { textDecoration: "line-through" },
-  sectionTitle: { fontFamily: "'Fraunces', serif", fontSize: 22, fontWeight: 600, color: "#7A2248", margin: "0 0 12px" },
+  sectionTitle: { fontFamily: "'Fraunces', serif", fontSize: 22, fontWeight: 600, color: "var(--title)", margin: "0 0 12px" },
+  sectionSub: { fontSize: 12.5, color: "var(--subtle)", margin: "-6px 0 14px" },
   orientSection: { maxWidth: 1200, margin: "36px auto 0", padding: "0 24px" },
   tabRow: { display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 },
-  tabBtn: { border: "1px solid #F0C7D8", background: "#fff", color: "#B15C8E", borderRadius: 999, padding: "8px 16px", fontSize: 13, fontWeight: 500, cursor: "pointer", fontFamily: "inherit" },
-  tabBtnActive: { background: "#D94A79", borderColor: "#D94A79", color: "#fff" },
-  quotaBox: { background: "#fff", border: "1px solid #F3D3E1", borderRadius: 16, padding: "16px 18px", display: "flex", flexDirection: "column", gap: 14 },
+  tabBtn: { border: "1px solid var(--border-strong)", background: "var(--surface)", color: "var(--muted)", borderRadius: 999, padding: "8px 16px", fontSize: 13, fontWeight: 500, cursor: "pointer", fontFamily: "inherit" },
+  tabBtnActive: { background: "var(--primary)", borderColor: "var(--primary)", color: "var(--on-primary)" },
+  quotaBox: { background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: "16px 18px", display: "flex", flexDirection: "column", gap: 14 },
   quotaRow: { display: "flex", flexDirection: "column", gap: 6 },
   quotaHead: { display: "flex", justifyContent: "space-between", fontSize: 13 },
-  quotaLabel: { color: "#5C2C42", fontWeight: 500 },
+  quotaLabel: { color: "var(--text)", fontWeight: 500 },
   quotaCount: { fontWeight: 700 },
-  quotaTrack: { height: 7, borderRadius: 999, background: "#F6DCE7", overflow: "hidden" },
-  quotaFill: { height: "100%", background: "linear-gradient(90deg, #F291B6, #C23B6B)", borderRadius: 999, transition: "width 0.4s ease" },
-  disclaimer: { fontSize: 11.5, color: "#A9788C", marginTop: 12, lineHeight: 1.5 },
+  quotaTrack: { height: 7, borderRadius: 999, background: "var(--track)", overflow: "hidden" },
+  quotaFill: { height: "100%", background: "linear-gradient(90deg, var(--grad-start), var(--accent))", borderRadius: 999, transition: "width 0.4s ease" },
+  disclaimer: { fontSize: 11.5, color: "var(--subtle)", marginTop: 12, lineHeight: 1.5 },
   optSection: { maxWidth: 1200, margin: "36px auto 0", padding: "0 24px" },
   optGrid: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))", gap: 12 },
-  optCard: { border: "1px solid #F3D3E1", background: "#fff", borderRadius: 14, padding: "12px 14px", display: "flex", flexDirection: "column", gap: 6, cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: "inherit" },
-  optCardApproved: { background: "linear-gradient(160deg,#DE5484,#C23B6B)", borderColor: "#C23B6B", color: "#fff" },
-  optCardRegular: { background: "#FFF4E0", borderColor: "#F2C98A" },
-  optCardFailed: { background: "#FFF1EE", borderColor: "#EBA9A0", borderStyle: "dashed" },
-  optCardLocked: { background: "#FBF4F6", borderColor: "#F1E2E8", opacity: 0.65, cursor: "not-allowed" },
+
+  exclGrid: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 16, alignItems: "start" },
+  exclCol: { background: "var(--bg2)", borderRadius: 16, padding: "14px 12px", display: "flex", flexDirection: "column", gap: 10, border: "2px solid transparent", transition: "border-color 0.2s ease" },
+  exclColActive: { borderColor: "var(--accent)" },
+  exclHead: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, border: "none", background: "transparent", padding: "2px 2px 4px", cursor: "pointer", fontFamily: "inherit", textAlign: "left" },
+  exclTitle: { fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 17, color: "var(--year-title)" },
+  exclCount: { fontSize: 12, fontWeight: 700, whiteSpace: "nowrap" },
+
+  optCard: { border: "1px solid var(--border)", background: "var(--surface)", borderRadius: 14, padding: "12px 14px", display: "flex", flexDirection: "column", gap: 6, cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: "inherit" },
+  optCardApproved: { background: "linear-gradient(160deg, var(--primary-light), var(--accent))", borderColor: "var(--accent)", color: "var(--on-primary)" },
+  optCardRegular: { background: "var(--reg-bg)", borderColor: "var(--reg-border)" },
+  optCardFailed: { background: "var(--fail-bg)", borderColor: "var(--fail-border)", borderStyle: "dashed" },
+  optCardLocked: { background: "var(--locked-bg)", borderColor: "var(--locked-border)", opacity: 0.65, cursor: "not-allowed" },
   optTop: { display: "flex", alignItems: "center", gap: 8 },
   optCode: { fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 13.5 },
-  badge: { fontSize: 9.5, fontWeight: 700, color: "#fff", padding: "2px 8px", borderRadius: 999, textTransform: "uppercase", letterSpacing: "0.03em" },
   optName: { fontSize: 12.5, lineHeight: 1.35 },
   optMeta: { fontSize: 10.5, opacity: 0.75 },
-  footer: { textAlign: "center", fontSize: 11.5, color: "#B492A2", marginTop: 32, padding: "0 24px" },
+  tagRow: { display: "flex", gap: 5, flexWrap: "wrap", marginTop: 2 },
+  tag: { fontSize: 9.5, fontWeight: 700, padding: "2px 8px", borderRadius: 999, textTransform: "uppercase", letterSpacing: "0.03em", background: "var(--approved-bg)", color: "var(--title)" },
+  footer: { textAlign: "center", fontSize: 11.5, color: "var(--faint)", marginTop: 32, padding: "0 24px" },
 
   // Modal de notas
-  overlay: { position: "fixed", inset: 0, background: "rgba(92,44,66,0.35)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, zIndex: 50 },
-  modal: { background: "#fff", borderRadius: 18, padding: "18px 20px 20px", width: "min(400px, 100%)", maxHeight: "92vh", overflowY: "auto", boxShadow: "0 18px 50px rgba(122,34,72,0.25)", display: "flex", flexDirection: "column", gap: 12, animation: "popIn 0.18s ease", fontFamily: "'Space Grotesk', sans-serif", color: "#5C2C42" },
+  overlay: { position: "fixed", inset: 0, background: "var(--overlay)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, zIndex: 50 },
+  modal: { background: "var(--surface)", borderRadius: 18, padding: "18px 20px 20px", width: "min(400px, 100%)", maxHeight: "92vh", overflowY: "auto", boxShadow: "var(--shadow)", display: "flex", flexDirection: "column", gap: 12, animation: "popIn 0.18s ease", fontFamily: "'Space Grotesk', sans-serif", color: "var(--text)" },
   modalHead: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 },
-  modalCode: { fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 13, color: "#B15C8E" },
-  modalTitle: { fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 19, color: "#7A2248", margin: "2px 0 0", lineHeight: 1.25 },
-  closeBtn: { border: "none", background: "#FDEFF5", color: "#B34070", width: 30, height: 30, borderRadius: 999, fontSize: 18, cursor: "pointer", lineHeight: 1, flexShrink: 0 },
+  modalCode: { fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 13, color: "var(--muted)" },
+  modalTitle: { fontFamily: "'Fraunces', serif", fontWeight: 600, fontSize: 19, color: "var(--title)", margin: "2px 0 0", lineHeight: 1.25 },
+  closeBtn: { border: "none", background: "var(--bg2)", color: "var(--year-title)", width: 30, height: 30, borderRadius: 999, fontSize: 18, cursor: "pointer", lineHeight: 1, flexShrink: 0 },
   attemptList: { display: "flex", flexDirection: "column", gap: 6 },
-  attemptRow: { display: "flex", alignItems: "center", gap: 10, background: "#FFF6F9", borderRadius: 10, padding: "8px 10px" },
+  attemptRow: { display: "flex", alignItems: "center", gap: 10, background: "var(--soft)", borderRadius: 10, padding: "8px 10px" },
   attemptLabel: { fontSize: 13, flex: 1 },
   gradeChip: { fontWeight: 700, fontSize: 14, padding: "3px 10px", borderRadius: 999, minWidth: 36, textAlign: "center" },
-  gradeChipOk: { background: "#F6C7D9", color: "#7A2248" },
-  gradeChipFail: { background: "#FADCD7", color: "#B8443A" },
+  gradeChipOk: { background: "var(--approved-bg)", color: "var(--title)" },
+  gradeChipFail: { background: "var(--fail-chip)", color: "var(--fail-text)" },
   trashBtn: { border: "none", background: "transparent", cursor: "pointer", fontSize: 14, opacity: 0.6, padding: 2 },
-  infoMsg: { fontSize: 12.5, color: "#A9788C", margin: 0, lineHeight: 1.45 },
-  warnMsg: { fontSize: 12.5, color: "#B8443A", background: "#FFF1EE", borderRadius: 10, padding: "8px 10px", margin: 0, lineHeight: 1.45 },
-  warnMsgInline: { fontSize: 12, color: "#B8443A", margin: 0, lineHeight: 1.45 },
-  okMsg: { fontSize: 13, color: "#C23B6B", fontWeight: 600, margin: 0 },
-  regBox: { background: "#FFF4E0", border: "1px solid #F2C98A", borderRadius: 12, padding: "10px 12px", display: "flex", flexDirection: "column", gap: 8 },
-  regMsg: { fontSize: 12.5, color: "#7A4A0C", margin: 0, lineHeight: 1.45 },
+  infoMsg: { fontSize: 12.5, color: "var(--subtle)", margin: 0, lineHeight: 1.45 },
+  warnMsg: { fontSize: 12.5, color: "var(--fail-text)", background: "var(--fail-bg)", borderRadius: 10, padding: "8px 10px", margin: 0, lineHeight: 1.45 },
+  warnMsgInline: { fontSize: 12, color: "var(--fail-text)", margin: 0, lineHeight: 1.45 },
+  okMsg: { fontSize: 13, color: "var(--accent)", fontWeight: 600, margin: 0 },
+  regBox: { background: "var(--reg-bg)", border: "1px solid var(--reg-border)", borderRadius: 12, padding: "10px 12px", display: "flex", flexDirection: "column", gap: 8 },
+  regMsg: { fontSize: 12.5, color: "var(--reg-text)", margin: 0, lineHeight: 1.45 },
   llamadosRow: { display: "flex", alignItems: "center", gap: 8 },
-  llamadosLabel: { fontSize: 12.5, color: "#7A4A0C", flex: 1 },
-  llamadosCount: { fontWeight: 700, fontSize: 14, color: "#A86A12", minWidth: 44, textAlign: "center" },
-  stepBtn: { border: "1px solid #F2C98A", background: "#fff", color: "#A86A12", width: 28, height: 28, borderRadius: 999, fontSize: 16, cursor: "pointer", lineHeight: 1, fontFamily: "inherit" },
+  llamadosLabel: { fontSize: 12.5, color: "var(--reg-text)", flex: 1 },
+  llamadosCount: { fontWeight: 700, fontSize: 14, color: "var(--reg-strong)", minWidth: 44, textAlign: "center" },
+  stepBtn: { border: "1px solid var(--reg-border)", background: "var(--surface)", color: "var(--reg-strong)", width: 28, height: 28, borderRadius: 999, fontSize: 16, cursor: "pointer", lineHeight: 1, fontFamily: "inherit" },
   gradeForm: { display: "flex", flexDirection: "column", gap: 6 },
-  gradeLabel: { fontSize: 13, fontWeight: 600, color: "#7A2248" },
+  gradeLabel: { fontSize: 13, fontWeight: 600, color: "var(--title)" },
   gradeInputRow: { display: "flex", gap: 8 },
-  gradeInput: { flex: 1, border: "1px solid #F0C7D8", borderRadius: 10, padding: "10px 12px", fontSize: 15, fontFamily: "inherit", color: "#5C2C42", outline: "none", minWidth: 0 },
-  saveBtn: { border: "none", background: "#D94A79", color: "#fff", borderRadius: 10, padding: "0 18px", fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" },
-  regularBtn: { border: "1px solid #F2C98A", background: "#FFF4E0", color: "#A86A12", borderRadius: 10, padding: "10px 12px", fontSize: 13.5, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" },
-  errorMsg: { fontSize: 12, color: "#B8443A" },
-  hint: { fontSize: 11.5, color: "#A9788C" },
+  gradeInput: { flex: 1, border: "1px solid var(--border-strong)", borderRadius: 10, padding: "10px 12px", fontSize: 15, fontFamily: "inherit", color: "var(--text)", background: "var(--surface)", outline: "none", minWidth: 0 },
+  saveBtn: { border: "none", background: "var(--primary)", color: "var(--on-primary)", borderRadius: 10, padding: "0 18px", fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" },
+  regularBtn: { border: "1px solid var(--reg-border)", background: "var(--reg-bg)", color: "var(--reg-strong)", borderRadius: 10, padding: "10px 12px", fontSize: 13.5, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" },
+  errorMsg: { fontSize: 12, color: "var(--fail-text)" },
+  hint: { fontSize: 11.5, color: "var(--subtle)" },
   linkRow: { display: "flex", gap: 16, flexWrap: "wrap" },
-  clearBtn: { border: "none", background: "transparent", color: "#A9788C", fontSize: 12, textDecoration: "underline", cursor: "pointer", padding: 0, fontFamily: "inherit" },
+  clearBtn: { border: "none", background: "transparent", color: "var(--subtle)", fontSize: 12, textDecoration: "underline", cursor: "pointer", padding: 0, fontFamily: "inherit" },
 };
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
